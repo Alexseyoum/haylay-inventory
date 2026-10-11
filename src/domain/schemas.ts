@@ -123,3 +123,26 @@ export const itemSchema = z.object({
 export const updateItemSchema = itemSchema.extend({ id: idSchema });
 export const itemIdSchema = z.object({ id: idSchema });
 export const setItemActiveSchema = z.object({ id: idSchema, active: z.boolean() });
+
+// ---------------------------------------------------------------------------
+// Item columns
+// ---------------------------------------------------------------------------
+
+export const columnTypeSchema = z.enum(["TEXT", "NUMBER", "DATE", "MONEY"]);
+
+export const columnSchema = z.object({
+  label: requiredText("Column name", 80),
+  type: columnTypeSchema.default("TEXT"),
+  required: z.boolean().default(false),
+});
+
+export const updateColumnSchema = z.object({
+  id: idSchema,
+  label: requiredText("Column name", 80),
+  type: columnTypeSchema.optional(),
+  required: z.boolean().optional(),
+  visible: z.boolean().optional(),
+});
+
+export const columnIdSchema = z.object({ id: idSchema });
+export const moveColumnSchema = z.object({ id: idSchema, direction: z.enum(["up", "down"]) });

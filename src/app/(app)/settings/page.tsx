@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Info, Users, Warehouse, type LucideIcon } from "lucide-react";
+import { ArrowRight, Columns3, Info, Users, Warehouse, type LucideIcon } from "lucide-react";
 import { requirePageAbility } from "@/lib/session";
 import { PageHeader } from "@/components/app/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata: Metadata = { title: "Settings" };
 
-// Areas are added here as their screens are built (item columns next).
+// Settings areas.
 const AREAS: Array<{ title: string; description: string; href: string; icon: LucideIcon }> = [
   { title: "Locations", description: "Warehouses and shops: add new ones, rename them, change the city, deactivate ones no longer used.", href: "/settings/locations", icon: Warehouse },
+  { title: "Item columns", description: "Name the columns of the item table in any language, add your own columns, reorder or hide them.", href: "/settings/columns", icon: Columns3 },
   { title: "Users", description: "Create sign-in accounts, assign salespeople to shops, change roles and deactivate people who leave.", href: "/settings/users", icon: Users },
 ];
 

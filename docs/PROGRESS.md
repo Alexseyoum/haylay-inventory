@@ -2,6 +2,20 @@
 
 One entry per checkpoint: what was built, what changed, what to QA, what is next. Newest first. Keep entries short; this file exists so context survives session resets and automatic compaction. Requirements and decisions live in [REQUIREMENTS.md](REQUIREMENTS.md).
 
+## Checkpoint 4 — 2026-10-11 — Item column manager
+
+**Built:** Settings > Item columns (`/settings/columns`): every column of the item table in display order. The owner can rename any column in any language (e.g. Quantity → ብዛት), add custom columns (text, number, date, money, optionally required), change the type of a custom column, reorder with up/down, hide/show, and delete custom columns (the values are removed from every item with one jsonb update). Built-in columns keep their type and cannot be deleted; Part name and Item code cannot be hidden.
+
+**Keys:** custom columns get a stable key `c_<slug>` from the label, or a random `c_xxxxxxxx` for non-Latin labels; keys never collide with built-in or Item fields (`RESERVED_KEYS`).
+
+**Files:** `src/server/columns/actions.ts`, `src/components/settings/column-dialog.tsx`, `columns-table.tsx`, `src/app/(app)/settings/columns/`.
+
+**Verified:** typecheck, lint, 17 Playwright tests (new: rename Quantity to ብዛት and see it on the items screen and in the item form, add/reorder/delete a custom column with an Amharic name, built-ins have no delete button, salesperson denied).
+
+**QA:** Settings > Item columns: rename a few columns to Amharic/Tigrinya, add a column, hide the picture column, reorder; then open Items and the Add item form.
+
+**Next:** checkpoint 5, stock: receive, adjust, transfer warehouse → shop.
+
 ## Checkpoint 3 — 2026-10-11 — Items screen with pictures and custom columns
 
 **Built:** `/items` for both roles, driven by the `ItemColumn` definitions (labels, order, visibility):
@@ -16,7 +30,7 @@ One entry per checkpoint: what was built, what changed, what to QA, what is next
 
 **QA:** Items as owner: add an item, upload a real photo from your phone/laptop, edit it, search in Amharic, delete it. As sales.addis: see only Addis Ababa Shop quantities, no purchase price column.
 
-**Next:** checkpoint 4, the column manager (rename built-in labels, add/rename/reorder/retype/delete custom columns).
+**Next:** done, see checkpoint 4.
 
 ## Checkpoint 2 — 2026-10-11 — Locations screen
 

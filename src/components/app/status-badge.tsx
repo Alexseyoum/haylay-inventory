@@ -32,6 +32,9 @@ const STATUS_TONES: Record<string, Tone> = {
   PAID: "success",
   PARTIALLY_PAID: "warning",
   VOID: "neutral",
+  // item columns
+  BUILT_IN: "accent",
+  CUSTOM: "info",
   // roles
   OWNER: "accent",
   SALES: "info",
