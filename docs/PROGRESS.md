@@ -2,6 +2,20 @@
 
 One entry per checkpoint: what was built, what changed, what to QA, what is next. Newest first. Keep entries short; this file exists so context survives session resets and automatic compaction. Requirements and decisions live in [REQUIREMENTS.md](REQUIREMENTS.md).
 
+## Checkpoint 2 — 2026-10-11 — Locations screen
+
+**Built:** Settings > Locations (`/settings/locations`): table of warehouses and shops with city, address, stock on hand (items/units), assigned staff and status; add and edit dialog (name, type, city, address); deactivate/reactivate; delete when a location has no history.
+
+**Rules enforced on the server** (`src/server/locations/actions.ts`): a shop with salespeople assigned cannot change type or be deactivated; a location holding stock cannot be deactivated; a location with movements, sales, expenses or stock rows cannot be deleted (deactivate instead). Every change is written to the activity log.
+
+**Shared pieces added:** `ConfirmDialog` (`src/components/app/confirm-dialog.tsx`) for irreversible actions; `listLocationRows` query; `locationIdSchema`, `setLocationActiveSchema`.
+
+**Verified:** typecheck, lint, 12 Playwright tests (new: owner add/rename/delete a location, salesperson denied).
+
+**QA:** Settings > Locations as owner: add a shop, edit it, try to deactivate a shop with stock (should refuse with a message), delete the test shop.
+
+**Next:** checkpoint 3, the owner items table.
+
 ## Checkpoint 1 — 2026-10-11 — reshape to inventory and sales
 
 **Tag:** `platform-bootstrap` marks the last commit with the agency modules (recoverable any time).
@@ -23,7 +37,7 @@ One entry per checkpoint: what was built, what changed, what to QA, what is next
 
 **QA when the database is up:** sign in as all three accounts; owner sees four locations and Settings > Users with shop assignment; salesperson sees only their shop and is bounced from /settings.
 
-**Next:** checkpoint 2 (Locations screen), then items.
+**Next:** done, see checkpoint 2.
 
 ## Checkpoint 0 — 2026-10-11 — bootstrap and brainstorm
 

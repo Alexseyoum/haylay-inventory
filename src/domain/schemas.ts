@@ -100,3 +100,6 @@ export function fieldErrors(error: z.ZodError): FieldErrors {
   if (flat.formErrors.length) out._form = flat.formErrors;
   return out;
 }
+
+export const locationIdSchema = z.object({ id: idSchema });
+export const setLocationActiveSchema = z.object({ id: idSchema, active: z.boolean() });
