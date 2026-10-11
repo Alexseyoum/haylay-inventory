@@ -232,3 +232,23 @@ export const salePaymentSchema = z.object({
 });
 
 export const voidSaleSchema = z.object({ id: idSchema, reason: requiredText("Reason", 300) });
+
+// ---------------------------------------------------------------------------
+// Expenses and reports
+// ---------------------------------------------------------------------------
+
+export const expenseSchema = z.object({
+  expenseDate: dateOnlySchema,
+  category: requiredText("Category", 60),
+  description: requiredText("Description", 200),
+  amount: positiveMoneySchema,
+  method: paymentMethodSchema.default("CASH"),
+  locationId: optionalId,
+  idempotencyKey: idempotencyKeySchema,
+});
+
+export const expenseIdSchema = z.object({ id: idSchema });
+
+export const reportRangeSchema = z
+  .object({ from: dateOnlySchema, to: dateOnlySchema })
+  .refine((r) => r.to >= r.from, { error: "The end date must be on or after the start date.", path: ["to"] });

@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Boxes, ChartColumn, LayoutDashboard, Package, Receipt, Settings, Users, type LucideIcon } from "lucide-react";
+import { Boxes, ChartColumn, LayoutDashboard, Package, Receipt, Settings, Users, Wallet, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type NavKey = "dashboard" | "items" | "stock" | "sales" | "customers" | "reports" | "settings";
+export type NavKey = "dashboard" | "items" | "stock" | "sales" | "customers" | "expenses" | "reports" | "settings";
 
 export type NavGroup = "Overview" | "Inventory" | "Sales" | "Admin";
 
@@ -22,6 +22,7 @@ const ICONS: Record<NavKey, LucideIcon> = {
   stock: Boxes,
   sales: Receipt,
   customers: Users,
+  expenses: Wallet,
   reports: ChartColumn,
   settings: Settings,
 };

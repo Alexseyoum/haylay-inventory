@@ -2,6 +2,22 @@
 
 One entry per checkpoint: what was built, what changed, what to QA, what is next. Newest first. Keep entries short; this file exists so context survives session resets and automatic compaction. Requirements and decisions live in [REQUIREMENTS.md](REQUIREMENTS.md).
 
+## Checkpoint 7 — 2026-10-11 — Dashboards, reports, expenses
+
+**Built:**
+- `/expenses` (owner): record money going out (date, category with quick-pick of earlier categories, description, amount, paid by, optional location), list, delete with confirmation. Idempotent create.
+- `/reports` (owner): period presets (today, last 7 days, this month, last month) plus free from/to dates and a shop filter. Tiles: sales, gross margin (with % of sales), money received (refunds shown), to be collected (all time), expenses, net cash (received − refunds − expenses). Tables: sales by shop, top items with units and margin, money received by method, customers who owe, sales by day, expenses by category. Void sales are excluded from sales but their refunds count in cash.
+- Owner dashboard: sales today, sales this month, to be collected, units in stock, items, locations, customers, "sold out at shops" (item/shop pairs at zero), recent sales, stock by location, recent activity.
+- Sales dashboard: sales today and this month at the shop, to be collected from the shop's payment plans, units available, recent sales, stock at the shop, and a New sale button.
+
+**Files:** `src/server/{expenses,reports}/*`, `src/server/dashboard/queries.ts`, `src/components/{expenses,reports}/*`, `src/components/dashboard/{owner-dashboard,sales-dashboard,recent-sales}.tsx`, pages under `src/app/(app)/{expenses,reports}`.
+
+**Verified:** typecheck, lint, 25 Playwright tests (new: owner records an expense, sees it on Reports under its category, switches period, deletes it; salesperson is denied Reports and Expenses). Reports page fits a 400px screen (filters wrap, tables scroll).
+
+**QA:** Reports as owner with "This month": figures should match the Sales and Expenses pages; try the shop filter. Dashboard tiles link to the right screens.
+
+**Next:** checkpoint 8, Ethiopic font, polish, final test pass, production build check.
+
 ## Checkpoint 6 — 2026-10-11 — Sales, customers, payment plans
 
 **Built:**
@@ -20,7 +36,7 @@ One entry per checkpoint: what was built, what changed, what to QA, what is next
 
 **QA:** as sales.addis: New sale (cash), then one on a payment plan for Abebe Garage with a deposit; open the customer, record the rest. As owner: Sales list across shops, open a sale, see margin, void one.
 
-**Next:** checkpoint 7, owner dashboard and reports (sales by period/shop/item, payments by method, receivables, margin, expenses and cash book).
+**Next:** done, see checkpoint 7.
 
 ## Checkpoint 5 — 2026-10-11 — Stock: receive, adjust, transfer, ledger
 
