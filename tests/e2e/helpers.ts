@@ -25,11 +25,13 @@ export function demoPassword(): string {
 
 /** Signs in through the real login form. */
 export async function loginAs(page: Page, account: AccountKey): Promise<void> {
-  await page.goto("/login", { waitUntil: "domcontentloaded" });
+  await page.goto("/login", { waitUntil: "networkidle" });
   await page.getByLabel("Email").fill(ACCOUNTS[account]);
   await page.getByLabel("Password").fill(demoPassword());
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL(/\/dashboard/);
+  // Dev mode compiles routes on first hit: wait until the page is hydrated before clicking anything.
+  await page.waitForLoadState("networkidle");
 }
 
 /** Signs in through the API and returns the Cookie header value for direct requests. */

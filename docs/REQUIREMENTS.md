@@ -74,3 +74,11 @@ Built-in column keys: partNumber, partName, itemCode, quantity (derived from Sto
 - Returns and exchanges?
 - Expense categories he uses; whether he wants due dates on credit sales.
 - Branding assets, colours, logo.
+
+## Decisions taken during the build
+
+- **decision** (checkpoint 6) A sale that is not fully paid at the counter requires a customer account. Walk-in sales are cash only.
+- **decision** (checkpoint 6) Voiding a sale (owner only, reason required) returns the goods to the shop stock and records any money already received as a negative "refund" payment, so payment totals stay truthful without a separate refund feature.
+- **decision** (checkpoint 6) A salesperson sees every customer and their total balance, but only the sales and payments of their own shop. Customers with any sale on record cannot be deleted.
+- **decision** (checkpoint 5) Stock adjustments are entered as the counted quantity; the difference is what gets recorded, always with a reason.
+- **decision** (checkpoint 3) Items that were ever sold can only be deactivated, never deleted; items never sold can be deleted together with their stock history.

@@ -7,7 +7,7 @@ test.describe("settings: item columns", () => {
   test("owner can rename built-in columns and add, reorder and delete custom ones", async ({ page }) => {
     const label = `ቀለም ${Date.now()}`;
     await loginAs(page, "owner");
-    await page.goto("/settings/columns", { waitUntil: "domcontentloaded" });
+    await page.goto("/settings/columns", { waitUntil: "networkidle" });
     await expect(page.getByRole("heading", { name: "Item columns" })).toBeVisible();
 
     // Rename the built-in Quantity column to Amharic.
@@ -30,7 +30,7 @@ test.describe("settings: item columns", () => {
     await expect(page.getByRole("row").nth(9)).toContainText(label);
 
     // Both changes are visible on the items screen.
-    await page.goto("/items", { waitUntil: "domcontentloaded" });
+    await page.goto("/items", { waitUntil: "networkidle" });
     const headers = page.getByRole("columnheader");
     await expect(headers.filter({ hasText: "ብዛት" })).toHaveCount(1);
     await expect(headers.filter({ hasText: label })).toHaveCount(1);
@@ -39,7 +39,7 @@ test.describe("settings: item columns", () => {
     await page.getByRole("button", { name: "Cancel" }).click();
 
     // Restore: rename back and delete the custom column.
-    await page.goto("/settings/columns", { waitUntil: "domcontentloaded" });
+    await page.goto("/settings/columns", { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Edit column ብዛት" }).click();
     await page.getByLabel("Column name").fill("Quantity");
     await page.getByRole("button", { name: "Save changes" }).click();
@@ -52,12 +52,12 @@ test.describe("settings: item columns", () => {
 
   test("built-in columns cannot be deleted and salespeople cannot open the page", async ({ page }) => {
     await loginAs(page, "owner");
-    await page.goto("/settings/columns", { waitUntil: "domcontentloaded" });
+    await page.goto("/settings/columns", { waitUntil: "networkidle" });
     await expect(page.getByRole("button", { name: "Delete column Part name" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Delete column Brand" })).toHaveCount(1);
     await page.context().clearCookies();
     await loginAs(page, "sales");
-    await page.goto("/settings/columns", { waitUntil: "domcontentloaded" });
+    await page.goto("/settings/columns", { waitUntil: "networkidle" });
     await expect(page).toHaveURL(/\/dashboard\?denied=1/);
   });
 });

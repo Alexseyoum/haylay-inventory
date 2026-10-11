@@ -23,7 +23,7 @@ async function currentQuantity(page: Page): Promise<number> {
 test.describe("stock", () => {
   test("owner can receive, transfer and adjust stock, and cannot over-transfer", async ({ page }) => {
     await loginAs(page, "owner");
-    await page.goto("/stock", { waitUntil: "domcontentloaded" });
+    await page.goto("/stock", { waitUntil: "networkidle" });
     await expect(page.getByRole("heading", { name: "Stock" })).toBeVisible();
 
     // Receive 5 into the warehouse.
@@ -77,14 +77,14 @@ test.describe("stock", () => {
     await expect(page.getByText(`Adjusted -3: Wiper blade 20 inch now ${warehouseBefore} at Addis Ababa Warehouse.`)).toBeVisible();
 
     // The filter narrows the ledger to adjustments.
-    await page.goto("/stock?type=ADJUST", { waitUntil: "domcontentloaded" });
+    await page.goto("/stock?type=ADJUST", { waitUntil: "networkidle" });
     await expect(page.getByRole("row").nth(1)).toContainText("Adjustment");
     await expect(page.locator("main")).not.toContainText("Transfer in");
   });
 
   test("salesperson sees only the ledger of their shop and no stock actions", async ({ page }) => {
     await loginAs(page, "sales");
-    await page.goto("/stock", { waitUntil: "domcontentloaded" });
+    await page.goto("/stock", { waitUntil: "networkidle" });
     const main = page.locator("main");
     await expect(main).toContainText("Addis Ababa Shop");
     await expect(main).not.toContainText("Warehouse");

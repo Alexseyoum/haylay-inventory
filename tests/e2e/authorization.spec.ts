@@ -4,7 +4,7 @@ import { loginAs } from "./helpers";
 // Pages with loading.tsx stream, so a denied redirect arrives inside the stream:
 // assert on the final URL and the notice, never on the HTTP status.
 async function expectDenied(page: Page, path: string) {
-  await page.goto(path, { waitUntil: "domcontentloaded" });
+  await page.goto(path, { waitUntil: "networkidle" });
   await expect(page, `${path} should bounce to the dashboard`).toHaveURL(/\/dashboard\?denied=1/);
   await expect(page.getByText("You don't have access to that page.")).toBeVisible();
 }
@@ -35,7 +35,7 @@ test.describe("authorization: owner", () => {
     const main = page.locator("main");
     await expect(main).toContainText("Addis Ababa Warehouse");
     await expect(main).toContainText("Mekele Shop");
-    await page.goto("/settings/users", { waitUntil: "domcontentloaded" });
+    await page.goto("/settings/users", { waitUntil: "networkidle" });
     await expect(page.getByRole("heading", { name: "Users" })).toBeVisible();
     await expect(main).toContainText("sales.addis@haylay.demo");
     await expect(main).toContainText("Addis Ababa Shop");

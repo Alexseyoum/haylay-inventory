@@ -2,6 +2,26 @@
 
 One entry per checkpoint: what was built, what changed, what to QA, what is next. Newest first. Keep entries short; this file exists so context survives session resets and automatic compaction. Requirements and decisions live in [REQUIREMENTS.md](REQUIREMENTS.md).
 
+## Checkpoint 6 — 2026-10-11 — Sales, customers, payment plans
+
+**Built:**
+- `/customers`: list with balance owed, search, add/edit; owner may delete a customer with no sales. `/customers/[id]`: balance owed, total bought, total paid, sales and payments. A salesperson sees the balance but only the sales of their own shop.
+- `/sales/new`: shop (fixed for a salesperson), date, customer (walk-in or account, with a "New customer" shortcut), item lines from the shop stock with the selling price prefilled and editable, discount, amount paid now (defaults to the total), method, reference, note. Live totals. Server recomputes everything, writes SALE movements through the ledger, numbers the sale SAL-YYYY-NNNN, records the payment, and refuses a sale that is not fully paid without a customer.
+- `/sales`: list with shop and status filters, totals and outstanding in the header. `/sales/[id]`: lines, totals, balance, payments; "Record payment" for open sales (idempotent); owner-only "Void sale" with a reason: stock returns as SALE_REVERSAL movements and any money received is written as a negative refund payment so the cash book stays honest. Owner also sees unit cost and margin.
+- Status labels: Paid, Partly paid, Unpaid (PARTIALLY_PAID with nothing paid), Void.
+
+**Fix on the way:** the shared `optionalId` schema now accepts `null` (walk-in customer); Playwright waits for network idle after navigation because dev-mode compilation made clicks race hydration; the other-shop test asserts on the Not-found page because streamed routes return 200.
+
+**Files:** `src/server/{customers,sales}/*`, `src/components/{customers,sales}/*`, `src/domain/sales.ts`, pages under `src/app/(app)/{customers,sales}`.
+
+**Verified:** typecheck, lint, 23 Playwright tests (new: cash sale and stock leaves the shop; payment-plan sale refused without a customer, then recorded with a deposit and settled by a later payment; other-shop salesperson cannot see it; owner sees margin and voids both, stock returns, refund recorded). Ledger and payment sums reconcile.
+
+**Note:** a few sales recorded by test runs that aborted before the void step remain in the dev database as ordinary paid sales by Kidus; `npm run db:seed -- --force` clears them.
+
+**QA:** as sales.addis: New sale (cash), then one on a payment plan for Abebe Garage with a deposit; open the customer, record the rest. As owner: Sales list across shops, open a sale, see margin, void one.
+
+**Next:** checkpoint 7, owner dashboard and reports (sales by period/shop/item, payments by method, receivables, margin, expenses and cash book).
+
 ## Checkpoint 5 — 2026-10-11 — Stock: receive, adjust, transfer, ledger
 
 **Built:** `/stock` for both roles. Owner: tiles with units per location, three dialogs (Receive into a location with unit cost and optional purchase-price update; Adjust to a counted quantity with a reason, the difference is recorded; Transfer between two locations as a paired out/in movement), and the full ledger with location and movement-type filters and unit costs. Salesperson: the ledger of their own shop only, read-only, no costs.
@@ -16,7 +36,7 @@ One entry per checkpoint: what was built, what changed, what to QA, what is next
 
 **QA:** Stock as owner: receive into a warehouse, transfer to a shop, adjust after a count, check the Items page quantities follow. Try transferring more than available. As sales.addis: Stock shows the shop ledger only.
 
-**Next:** checkpoint 6, sales: the shop view, record a sale, customers with deposit and balance, later payments.
+**Next:** done, see checkpoint 6.
 
 ## Checkpoint 4 — 2026-10-11 — Item column manager
 

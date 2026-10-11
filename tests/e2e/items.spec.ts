@@ -7,7 +7,7 @@ test.describe("items", () => {
     const stamp = Date.now();
     const name = `QA Bearing ${stamp}`;
     await loginAs(page, "owner");
-    await page.goto("/items", { waitUntil: "domcontentloaded" });
+    await page.goto("/items", { waitUntil: "networkidle" });
     await expect(page.getByRole("heading", { name: "Items" })).toBeVisible();
     await expect(page.locator("main")).toContainText("Wheel bearing 6204");
     await expect(page.locator("main")).toContainText("Purchase price");
@@ -64,7 +64,7 @@ test.describe("items", () => {
 
   test("salesperson sees items without purchase prices or other locations and cannot edit", async ({ page }) => {
     await loginAs(page, "sales");
-    await page.goto("/items", { waitUntil: "domcontentloaded" });
+    await page.goto("/items", { waitUntil: "networkidle" });
     const main = page.locator("main");
     await expect(main).toContainText("Wheel bearing 6204");
     await expect(main).toContainText("Addis Ababa Shop");

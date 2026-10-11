@@ -15,6 +15,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     { key: "dashboard", label: "Dashboard", href: "/dashboard", group: "Overview" },
     ...(canDo(a, "read", "Item") ? [{ key: "items", label: "Items", href: "/items", group: "Inventory" } as NavItem] : []),
     ...(canDo(a, "read", "Stock") ? [{ key: "stock", label: "Stock", href: "/stock", group: "Inventory" } as NavItem] : []),
+    ...(canDo(a, "read", "Sale") ? [{ key: "sales", label: "Sales", href: "/sales", group: "Sales" } as NavItem] : []),
+    ...(canDo(a, "read", "Customer") ? [{ key: "customers", label: "Customers", href: "/customers", group: "Sales" } as NavItem] : []),
     ...(canDo(a, "manage", "Settings") ? [{ key: "settings", label: "Settings", href: "/settings", group: "Admin" } as NavItem] : []),
   ];
 

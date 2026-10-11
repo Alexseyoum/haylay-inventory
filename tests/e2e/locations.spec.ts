@@ -6,7 +6,7 @@ test.describe("settings: locations", () => {
   test("owner can add, rename and remove a location", async ({ page }) => {
     const name = `QA Shop ${Date.now()}`;
     await loginAs(page, "owner");
-    await page.goto("/settings/locations", { waitUntil: "domcontentloaded" });
+    await page.goto("/settings/locations", { waitUntil: "networkidle" });
     await expect(page.getByRole("heading", { name: "Locations" })).toBeVisible();
     await expect(page.locator("main")).toContainText("Mekele Warehouse");
 
@@ -32,7 +32,7 @@ test.describe("settings: locations", () => {
 
   test("salesperson cannot open locations", async ({ page }) => {
     await loginAs(page, "sales");
-    await page.goto("/settings/locations", { waitUntil: "domcontentloaded" });
+    await page.goto("/settings/locations", { waitUntil: "networkidle" });
     await expect(page).toHaveURL(/\/dashboard\?denied=1/);
   });
 });

@@ -31,7 +31,7 @@ export const requiredText = (label: string, max = 200) =>
   z.string().trim().min(1, { error: `${label} is required.` }).max(max, { error: `${label} is too long.` });
 
 /** Optional id coming from a select: "" or undefined become null. */
-export const optionalId = z.string().optional().or(z.literal("")).transform((v) => (v ? v : null));
+export const optionalId = z.union([z.string(), z.null(), z.undefined()]).transform((v) => (v ? v : null));
 
 export const idempotencyKeySchema = z.string().uuid().optional();
 
@@ -184,3 +184,51 @@ export const transferStockSchema = z
     note: optionalText,
   })
   .refine((t) => t.fromLocationId !== t.toLocationId, { error: "Choose two different locations.", path: ["toLocationId"] });
+
+// ---------------------------------------------------------------------------
+// Customers, sales and payments
+// ---------------------------------------------------------------------------
+
+export const customerSchema = z.object({
+  name: requiredText("Customer name", 160),
+  phone: optionalText,
+  address: optionalText,
+  notes: optionalText,
+});
+
+export const updateCustomerSchema = customerSchema.extend({ id: idSchema });
+export const customerIdSchema = z.object({ id: idSchema });
+
+export const paymentMethodSchema = z.enum(["CASH", "BANK_TRANSFER", "MOBILE_MONEY"]);
+export const saleStatusSchema = z.enum(["PAID", "PARTIALLY_PAID", "VOID"]);
+
+export const saleLineSchema = z.object({
+  itemId: idSchema,
+  quantity: quantitySchema,
+  unitPrice: moneySchema,
+});
+
+export const saleSchema = z.object({
+  shopId: idSchema,
+  customerId: optionalId,
+  saleDate: dateOnlySchema,
+  discount: z.union([moneySchema, z.literal("")]).transform((v) => (v ? v : "0")),
+  note: optionalText,
+  items: z.array(saleLineSchema).min(1, { error: "Add at least one item." }).max(50),
+  paidNow: z.union([moneySchema, z.literal("")]).transform((v) => (v ? v : "0")),
+  paymentMethod: paymentMethodSchema.default("CASH"),
+  paymentReference: optionalText,
+  idempotencyKey: idempotencyKeySchema,
+});
+
+export const salePaymentSchema = z.object({
+  saleId: idSchema,
+  amount: positiveMoneySchema,
+  method: paymentMethodSchema,
+  reference: optionalText,
+  receivedOn: dateOnlySchema,
+  note: optionalText,
+  idempotencyKey: idempotencyKeySchema,
+});
+
+export const voidSaleSchema = z.object({ id: idSchema, reason: requiredText("Reason", 300) });
