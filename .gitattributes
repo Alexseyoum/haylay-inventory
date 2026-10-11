@@ -1,0 +1,6 @@
+# Keep LF in the repository; Windows editors and WSL both cope, Docker scripts require it.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.jpg binary
+*.webp binary

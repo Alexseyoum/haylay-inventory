@@ -1,0 +1,25 @@
+# Local development / demo infrastructure for the Haylay inventory and sales system.
+# Only PostgreSQL runs in Docker; the Next.js app runs with `npm run dev`.
+# Port 5433 is used on the host so an existing PostgreSQL on 5432 is never touched.
+name: haylay-inventory
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-haylay_inventory}
+      POSTGRES_USER: ${POSTGRES_USER:-haylay}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-haylay_dev_password}
+    ports:
+      - "${POSTGRES_PORT:-5434}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-haylay} -d ${POSTGRES_DB:-haylay_inventory}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  db-data:
