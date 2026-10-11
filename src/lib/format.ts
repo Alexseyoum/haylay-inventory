@@ -81,3 +81,10 @@ export function initials(name: string): string {
     .map((p) => p[0]?.toUpperCase() ?? "")
     .join("");
 }
+
+/** Quantities: whole numbers without decimals, fractional values with 2 places. */
+export function formatQuantity(value: string | number | { toString(): string } | null | undefined): string {
+  if (value === null || value === undefined) return "0";
+  const n = typeof value === "number" ? value : Number(value.toString());
+  return formatNumber(n, Number.isInteger(n) ? 0 : 2);
+}

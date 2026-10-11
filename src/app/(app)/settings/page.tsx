@@ -1,16 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Info, Package, Palmtree, Users, type LucideIcon } from "lucide-react";
+import { ArrowRight, Info, Users, type LucideIcon } from "lucide-react";
 import { requirePageAbility } from "@/lib/session";
 import { PageHeader } from "@/components/app/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata: Metadata = { title: "Settings" };
 
+// Areas are added here as their screens are built (locations, item columns).
 const AREAS: Array<{ title: string; description: string; href: string; icon: LucideIcon }> = [
-  { title: "Users", description: "Create sign-in accounts, change roles and deactivate people who leave.", href: "/settings/users", icon: Users },
-  { title: "Leave policy", description: "Rules that decide which role approves a leave request by its length.", href: "/hr/leave/policy", icon: Palmtree },
-  { title: "Service catalogue", description: "Standard services and unit prices used when building quotations.", href: "/quotations/services", icon: Package },
+  { title: "Users", description: "Create sign-in accounts, assign salespeople to shops, change roles and deactivate people who leave.", href: "/settings/users", icon: Users },
 ];
 
 export default async function SettingsPage() {
@@ -18,23 +17,23 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Admin" title="Settings" description="Owner-only administration for Haylay." />
+      <PageHeader eyebrow="Admin" title="Settings" description="Owner-only administration." />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {AREAS.map((area) => (
           <Link
             key={area.href}
             href={area.href}
-            className="group/area flex flex-col gap-3 rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition-shadow hover:ring-brand-teal-500/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="group/area flex flex-col gap-3 rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition-shadow hover:ring-brand-500/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <span className="flex size-9 items-center justify-center rounded-full bg-secondary text-brand-teal-700">
+            <span className="flex size-9 items-center justify-center rounded-full bg-secondary text-brand-700">
               <area.icon className="size-4" aria-hidden />
             </span>
             <span className="min-w-0">
               <span className="block font-heading text-base font-medium">{area.title}</span>
               <span className="mt-1 block text-sm text-muted-foreground">{area.description}</span>
             </span>
-            <span className="mt-auto inline-flex items-center gap-1 text-sm font-medium text-brand-teal-700 group-hover/area:underline">
+            <span className="mt-auto inline-flex items-center gap-1 text-sm font-medium text-brand-700 group-hover/area:underline">
               Open
               <ArrowRight className="size-3.5" aria-hidden />
             </span>
@@ -45,7 +44,7 @@ export default async function SettingsPage() {
       <Card className="mt-6">
         <CardHeader className="border-b pb-3">
           <CardTitle className="flex items-center gap-2">
-            <Info className="size-4 text-brand-teal-700" aria-hidden />
+            <Info className="size-4 text-brand-700" aria-hidden />
             About this demo
           </CardTitle>
           <CardDescription>What you are looking at, and what it does not do.</CardDescription>
@@ -55,8 +54,8 @@ export default async function SettingsPage() {
             <div>
               <dt className="font-medium">Demo data</dt>
               <dd className="mt-1 text-muted-foreground">
-                Every client, project, invoice and employee is fictional and was loaded by the seed script. Anything you add or change is stored in the demo
-                database and appears on the dashboard and lists like real records.
+                Every location, item, stock figure and customer is fictional and was loaded by the seed script. Anything you add or change is stored in the
+                demo database and appears on the dashboard and lists like real records.
               </dd>
             </div>
             <div>
@@ -69,15 +68,17 @@ export default async function SettingsPage() {
             <div>
               <dt className="font-medium">Payments are manual records</dt>
               <dd className="mt-1 text-muted-foreground">
-                Recording a payment writes down that money was received (method, reference, date). No bank, card or mobile-money processing happens, so
-                &ldquo;collected&rdquo; figures mean recorded, not settled.
+                Recording a payment writes down that money was received (method, reference, date). No bank, card or mobile-money processing happens.
               </dd>
             </div>
             <div>
               <dt className="font-medium">Sign-in accounts</dt>
               <dd className="mt-1 text-muted-foreground">
-                Public sign-up is disabled. Owners create accounts under <Link href="/settings/users" className="font-medium text-brand-teal-700 hover:underline">Users</Link>;
-                the seeded demo accounts share the password configured in the environment file.
+                Public sign-up is disabled. Owners create accounts under{" "}
+                <Link href="/settings/users" className="font-medium text-brand-700 hover:underline">
+                  Users
+                </Link>
+                ; the seeded demo accounts share the password configured in the environment file.
               </dd>
             </div>
           </dl>

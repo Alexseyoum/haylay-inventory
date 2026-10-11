@@ -12,7 +12,9 @@ export interface CurrentUser {
   email: string;
   role: Role;
   active: boolean;
-  employeeId: string | null;
+  /** Shop of a SALES user; null for owners or an unassigned salesperson. */
+  shopId: string | null;
+  shopName: string | null;
   ability: AppAbility;
 }
 
@@ -25,17 +27,19 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   if (!session?.user) return null;
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, name: true, email: true, role: true, active: true, employee: { select: { id: true } } },
+    select: { id: true, name: true, email: true, role: true, active: true, shop: { select: { id: true, name: true, active: true } } },
   });
   if (!user || !user.active) return null;
+  const shop = user.shop && user.shop.active ? user.shop : null;
   return {
     id: user.id,
     name: user.name,
     email: user.email,
     role: user.role,
     active: user.active,
-    employeeId: user.employee?.id ?? null,
-    ability: defineAbilityFor({ id: user.id, role: user.role, employeeId: user.employee?.id ?? null }),
+    shopId: shop?.id ?? null,
+    shopName: shop?.name ?? null,
+    ability: defineAbilityFor({ id: user.id, role: user.role, shopId: shop?.id ?? null }),
   };
 });
 

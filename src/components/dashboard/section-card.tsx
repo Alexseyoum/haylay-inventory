@@ -34,7 +34,7 @@ export function SectionCard({
         {description ? <CardDescription>{description}</CardDescription> : null}
         {href ? (
           <CardAction>
-            <Link href={href} className="inline-flex items-center gap-1 text-sm font-medium text-brand-teal-700 hover:underline">
+            <Link href={href} className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline">
               {hrefLabel}
               <ArrowRight className="size-3.5" aria-hidden />
             </Link>

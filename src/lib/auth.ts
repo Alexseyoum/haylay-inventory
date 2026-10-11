@@ -21,7 +21,7 @@ export const auth = betterAuth({
   },
   user: {
     additionalFields: {
-      role: { type: "string", required: false, defaultValue: "CREATIVE", input: false },
+      role: { type: "string", required: false, defaultValue: "SALES", input: false },
       active: { type: "boolean", required: false, defaultValue: true, input: false },
     },
   },

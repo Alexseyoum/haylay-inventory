@@ -1,12 +1,12 @@
 # Haylay Inventory & Sales
 
-Inventory and sales system for Haylay, bootstrapped from an internal Next.js business-application platform (authentication, roles and permissions, server actions with validation, exact money handling, document numbering, activity log, UI kit, PostgreSQL via Prisma, Docker Compose, Playwright tests). The product modules are being reshaped for inventory and sales; the modules present at bootstrap (clients, enquiries, quotations, projects, invoices and payments, HR) are inherited and will be kept, replaced or removed as the requirements firm up.
+Inventory and sales system for Haylay: items with owner-defined columns, stock across warehouses and shops, sales with cash or payment-plan customers, and reports. Built on an internal Next.js business-application platform (authentication, roles and permissions, server actions with validation, exact money handling, document numbering, activity log, UI kit, PostgreSQL via Prisma, Docker Compose, Playwright tests).
 
-This is a working foundation, not a finished product.
+This is a demo in progress. What exists, what was decided and what is next is tracked in [docs/PROGRESS.md](docs/PROGRESS.md) and [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
 
 ## Stack
 
-Next.js 16 (App Router, TypeScript), Tailwind CSS 4 with shadcn/ui, PostgreSQL 16 via Docker, Prisma 7, better-auth (email and password), CASL (permissions), Zod (validation), React Hook Form. See [docs/CONVENTIONS.md](docs/CONVENTIONS.md) for how the code is organised.
+Next.js 16 (App Router, TypeScript), Tailwind CSS 4 with shadcn/ui, PostgreSQL 16 via Docker, Prisma 7, better-auth (email and password), CASL (permissions), Zod (validation). See [docs/CONVENTIONS.md](docs/CONVENTIONS.md) for how the code is organised.
 
 ## Requirements
 
@@ -21,7 +21,7 @@ cp .env.example .env
 #    then edit .env: set POSTGRES_PASSWORD, DATABASE_URL (same password),
 #    BETTER_AUTH_SECRET (openssl rand -base64 32) and DEMO_SEED_PASSWORD
 
-# 2. Database (isolated PostgreSQL on port 5434)
+# 2. Database (isolated PostgreSQL on host port 5434)
 npm install
 npm run db:up
 npm run db:migrate
@@ -37,14 +37,13 @@ Stop the database with `npm run db:down` (data is kept in the Docker volume). De
 
 ## Demo accounts
 
-The seed creates these accounts; all use the `DEMO_SEED_PASSWORD` value from `.env` (never committed). Roles are inherited from the platform and will be revised for this product.
+The seed creates these accounts; all use the `DEMO_SEED_PASSWORD` value from `.env` (never committed).
 
-| Email | Role |
-| --- | --- |
-| owner@haylay.demo | Owner (everything, including users and roles) |
-| manager@haylay.demo | Manager (all operations, no user administration) |
-| hr@haylay.demo | HR |
-| hana@haylay.demo, samuel@haylay.demo, yonas@haylay.demo | Team members (restricted) |
+| Email | Role | Sees |
+| --- | --- | --- |
+| owner@haylay.demo | Owner | everything, all locations, settings and users |
+| sales.addis@haylay.demo | Sales | Addis Ababa Shop only |
+| sales.mekele@haylay.demo | Sales | Mekele Shop only |
 
 Public sign-up is disabled; the owner creates users under Settings.
 
@@ -69,3 +68,5 @@ Public sign-up is disabled; the owner creates users under Settings.
 - `src/server/<module>/` – queries and server actions per module
 - `src/app/(app)/` – authenticated screens; `src/app/(auth)/login` – login
 - `docs/` – conventions, requirements and decisions (`REQUIREMENTS.md`), checkpoint log (`PROGRESS.md`)
+
+The state of the codebase before the inventory reshape (with the inherited agency modules) is tagged `platform-bootstrap`.

@@ -3,7 +3,7 @@ import { loginAs } from "./helpers";
 
 // Runs under the "mobile" project (400px wide). Pages must not scroll horizontally
 // and the navigation must be reachable through the menu button.
-const PAGES = ["/dashboard", "/clients", "/enquiries", "/quotations", "/projects", "/invoices", "/hr/employees", "/hr/attendance", "/hr/leave", "/settings"];
+const PAGES = ["/dashboard", "/settings", "/settings/users"];
 
 test.describe("narrow viewport", () => {
   test("login page fits the viewport", async ({ page }) => {

@@ -1,31 +1,27 @@
 // CASL abilities derived from the user's role (server-trusted). These rules are the
 // single source of authorization truth: server actions call `assertCan` before any
-// read or mutation, and the UI uses the same ability to show or hide controls.
+// read or mutation, and the UI uses the same ability only to show or hide controls.
 import { AbilityBuilder, createMongoAbility, type ForcedSubject, type MongoAbility } from "@casl/ability";
 
-export type Role = "OWNER" | "MANAGER" | "HR" | "CREATIVE";
+export type Role = "OWNER" | "SALES";
 
-export type Actions = "manage" | "create" | "read" | "update" | "delete" | "assign" | "transition" | "approve" | "record";
+export type Actions = "manage" | "create" | "read" | "update" | "delete" | "record" | "transfer" | "void";
 
 export type SubjectName =
-  | "Client"
-  | "Enquiry"
-  | "Service"
-  | "Quotation"
-  | "Project"
-  | "Deliverable"
-  | "Invoice"
+  | "Location"
+  | "Item"
+  | "ItemColumn"
+  | "Stock"
+  | "Customer"
+  | "Sale"
   | "Payment"
+  | "Expense"
+  | "Report"
   | "Dashboard"
-  | "Employee"
-  | "Department"
-  | "Designation"
-  | "Attendance"
-  | "LeaveRequest"
-  | "LeaveType"
-  | "LeavePolicy"
   | "User"
-  | "Settings";
+  | "Settings"
+  /** Purchase prices and margins. Only owners may read them; queries strip them otherwise. */
+  | "Cost";
 
 /** A plain record tagged with its subject type so CASL can evaluate field conditions. */
 export type SubjectRecord<S extends SubjectName = SubjectName> = ForcedSubject<S> & Record<string, unknown>;
@@ -39,71 +35,33 @@ export type AppAbility = MongoAbility<[Actions, Subjects]>;
 export interface AbilityUser {
   id: string;
   role: Role;
-  /** Employee record linked to this user, if any (for self-service HR rules). */
-  employeeId?: string | null;
+  /** Shop a SALES user belongs to (null for owners or an unassigned salesperson). */
+  shopId?: string | null;
 }
 
-/** Subjects that hold money and are never visible to creatives. */
-export const FINANCIAL_SUBJECTS: SubjectName[] = ["Quotation", "Invoice", "Payment", "Service"];
-
 export function defineAbilityFor(user: AbilityUser): AppAbility {
-  const { can, cannot, build } = new AbilityBuilder<AppAbility>(createMongoAbility);
+  const { can, build } = new AbilityBuilder<AppAbility>(createMongoAbility);
 
   switch (user.role) {
     case "OWNER":
       can("manage", "all");
       break;
 
-    case "MANAGER":
-      // Broad operational access; no user/role administration.
-      can("manage", "Client");
-      can("manage", "Enquiry");
-      can("manage", "Service");
-      can("manage", "Quotation");
-      can("manage", "Project");
-      can("manage", "Deliverable");
-      can("manage", "Invoice");
-      can("manage", "Payment");
+    case "SALES":
+      // Sees only their own shop; sells from its stock; never sees costs or settings.
       can("read", "Dashboard");
-      can("manage", "Employee");
-      can("manage", "Department");
-      can("manage", "Designation");
-      can("manage", "Attendance");
-      can("manage", "LeaveRequest");
-      can("manage", "LeaveType");
-      can("read", "LeavePolicy");
-      can("read", "User"); // to pick assignees and managers
-      cannot("create", "User");
-      cannot("update", "User");
-      cannot("delete", "User");
-      cannot("manage", "Settings");
-      break;
-
-    case "HR":
-      can("manage", "Employee");
-      can("manage", "Department");
-      can("manage", "Designation");
-      can("manage", "Attendance");
-      can("manage", "LeaveRequest");
-      can("manage", "LeaveType");
-      can("manage", "LeavePolicy");
-      can("read", "User");
-      can("read", "Dashboard");
-      break;
-
-    case "CREATIVE":
-      // Only work assigned to them, and their own HR records.
-      can("read", "Project"); // narrowed server-side to projects holding one of their deliverables
-      can("read", "Deliverable", { assigneeId: user.id });
-      can("transition", "Deliverable", { assigneeId: user.id });
-      if (user.employeeId) {
-        can("read", "Employee", { id: user.employeeId });
-        can("read", "Attendance", { employeeId: user.employeeId });
-        can("read", "LeaveRequest", { employeeId: user.employeeId });
-        can("create", "LeaveRequest", { employeeId: user.employeeId });
-        can("update", "LeaveRequest", { employeeId: user.employeeId, status: "PENDING" });
+      can("read", "Item");
+      if (user.shopId) {
+        can("read", "Location", { id: user.shopId });
+        can("read", "Stock", { locationId: user.shopId });
+        can("create", "Sale", { shopId: user.shopId });
+        can("read", "Sale", { shopId: user.shopId });
+        can("record", "Payment");
+        can("read", "Payment");
+        can("create", "Customer");
+        can("read", "Customer");
+        can("update", "Customer");
       }
-      can("read", "LeaveType");
       break;
   }
 
@@ -133,7 +91,7 @@ export function canDo(ability: AppAbility, action: Actions, subject: SubjectName
 
 export const ROLE_LABELS: Record<Role, string> = {
   OWNER: "Owner",
-  MANAGER: "Account / Project Manager",
-  HR: "HR",
-  CREATIVE: "Creative Team",
+  SALES: "Sales",
 };
+
+export const ROLES: readonly Role[] = ["OWNER", "SALES"];

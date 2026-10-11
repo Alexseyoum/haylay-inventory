@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 export default function NotFound() {
   return (
     <div className="mx-auto max-w-lg py-16 text-center">
-      <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-secondary text-brand-teal-700">
+      <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-secondary text-brand-700">
         <SearchX className="size-6" aria-hidden />
       </div>
       <h1 className="text-xl font-semibold">Not found</h1>

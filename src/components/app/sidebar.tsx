@@ -2,60 +2,38 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  BriefcaseBusiness,
-  CalendarCheck,
-  ClipboardList,
-  FileText,
-  LayoutDashboard,
-  Palmtree,
-  Receipt,
-  Settings,
-  Users,
-  UserRound,
-  type LucideIcon,
-} from "lucide-react";
+import { Boxes, ChartColumn, LayoutDashboard, Package, Receipt, Settings, Users, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type NavKey =
-  | "dashboard"
-  | "clients"
-  | "enquiries"
-  | "quotations"
-  | "projects"
-  | "invoices"
-  | "employees"
-  | "attendance"
-  | "leave"
-  | "settings";
+export type NavKey = "dashboard" | "items" | "stock" | "sales" | "customers" | "reports" | "settings";
+
+export type NavGroup = "Overview" | "Inventory" | "Sales" | "Admin";
 
 export interface NavItem {
   key: NavKey;
   label: string;
   href: string;
-  group: "Work" | "Money" | "People" | "Admin";
+  group: NavGroup;
 }
 
 const ICONS: Record<NavKey, LucideIcon> = {
   dashboard: LayoutDashboard,
-  clients: Users,
-  enquiries: ClipboardList,
-  quotations: FileText,
-  projects: BriefcaseBusiness,
-  invoices: Receipt,
-  employees: UserRound,
-  attendance: CalendarCheck,
-  leave: Palmtree,
+  items: Package,
+  stock: Boxes,
+  sales: Receipt,
+  customers: Users,
+  reports: ChartColumn,
   settings: Settings,
 };
 
+const GROUPS: readonly NavGroup[] = ["Overview", "Inventory", "Sales", "Admin"];
+
 export function Sidebar({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void }) {
   const pathname = usePathname();
-  const groups = ["Work", "Money", "People", "Admin"] as const;
 
   return (
     <nav aria-label="Main" className="flex flex-col gap-6 py-4">
-      {groups.map((group) => {
+      {GROUPS.map((group) => {
         const groupItems = items.filter((i) => i.group === group);
         if (!groupItems.length) return null;
         return (

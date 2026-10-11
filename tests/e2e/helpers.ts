@@ -4,10 +4,8 @@ import type { APIRequestContext, Page } from "@playwright/test";
 
 export const ACCOUNTS = {
   owner: "owner@haylay.demo",
-  manager: "manager@haylay.demo",
-  hr: "hr@haylay.demo",
-  creative: "hana@haylay.demo",
-  creative2: "samuel@haylay.demo",
+  sales: "sales.addis@haylay.demo",
+  sales2: "sales.mekele@haylay.demo",
 } as const;
 
 export type AccountKey = keyof typeof ACCOUNTS;

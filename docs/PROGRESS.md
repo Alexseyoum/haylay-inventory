@@ -2,6 +2,29 @@
 
 One entry per checkpoint: what was built, what changed, what to QA, what is next. Newest first. Keep entries short; this file exists so context survives session resets and automatic compaction. Requirements and decisions live in [REQUIREMENTS.md](REQUIREMENTS.md).
 
+## Checkpoint 1 — 2026-10-11 — reshape to inventory and sales
+
+**Tag:** `platform-bootstrap` marks the last commit with the agency modules (recoverable any time).
+
+**Removed from main:** enquiries, projects/deliverables, HR (employees, attendance, leave), quotations, services, the old invoices/payments screens, roles MANAGER/HR/CREATIVE, the teal/gold palette and the old init migration.
+
+**Added / reshaped:**
+- Schema (`prisma/schema.prisma`, fresh migration `20261011120000_init`): Role OWNER|SALES, User.shopId, Location, ItemColumn, Item (attributes Json), StockLevel, StockMovement, Customer, Sale, SaleItem, Payment, Expense, Counter, ActivityLog.
+- Abilities: OWNER manages all; SALES reads Items, and only their own shop (Location, Stock, Sale) plus Customers and Payments; `Cost` subject gates purchase prices.
+- Session carries `shopId`/`shopName`. Numbering: SAL-YYYY-NNNN. Transitions: Sale PAID/PARTIALLY_PAID -> VOID.
+- Schemas: users (shop required for SALES), locations.
+- Shell: neutral text mark "Inventory & Sales System", neutral slate/blue tokens (`brand-*`, `brand-accent-*`), nav groups Overview/Inventory/Sales/Admin (only Dashboard and Settings linked so far).
+- Settings > Users: role + shop assignment (create and change), last-owner and self guards kept.
+- Dashboard: owner overview (items, units, locations, customers, stock by location, activity) and sales overview (own shop stock only, notice when unassigned).
+- Seed: 4 locations (warehouse + shop in Addis Ababa and Mekele, an assumption), owner + 2 salespeople, 9 item columns (7 built-in, 2 custom incl. an Amharic label), 14 items with Amharic names in a custom column, opening stock received into warehouses and transferred to shops, 3 customers, activity entries.
+- Tests rewritten for OWNER vs SALES. Docs: CONVENTIONS.md and README rewritten; `.gitignore` ignores `/uploads/`.
+
+**Verified:** `npm run typecheck` and `npm run lint` pass. NOT yet verified: migration and seed against a live database (Docker not started), Playwright tests.
+
+**QA when the database is up:** sign in as all three accounts; owner sees four locations and Settings > Users with shop assignment; salesperson sees only their shop and is bounced from /settings.
+
+**Next:** checkpoint 2 (Locations screen), then items.
+
 ## Checkpoint 0 — 2026-10-11 — bootstrap and brainstorm
 
 **State:** repo bootstrapped from the internal platform (commit `6451213`), agency modules still present, database never started on this machine.
@@ -22,4 +45,4 @@ One entry per checkpoint: what was built, what changed, what to QA, what is next
 7. Owner dashboard, reports, expenses.
 8. Ethiopic font, polish, Playwright tests for the role split.
 
-**Next:** checkpoint 1.
+**Next:** done, see checkpoint 1.

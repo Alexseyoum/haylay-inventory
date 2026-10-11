@@ -1,7 +1,8 @@
-// Haylay Inventory demo - data model.
+// Haylay Inventory & Sales - data model.
 // Money is stored as exact decimals (ETB, 2 places) and computed on the server only.
-// Auth tables (User, Session, Account, Verification) follow better-auth's schema; the
-// application adds `role` and the Employee link on User.
+// Stock: StockLevel is a per-location cache; StockMovement is the append-only ledger
+// and the source of truth. Auth tables follow better-auth's schema; the application
+// adds `role`, `active` and the shop link on User.
 
 generator client {
   provider = "prisma-client"
@@ -18,9 +19,7 @@ datasource db {
 
 enum Role {
   OWNER
-  MANAGER
-  HR
-  CREATIVE
+  SALES
 }
 
 model User {
@@ -31,22 +30,21 @@ model User {
   image         String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
-  role          Role      @default(CREATIVE)
+  role          Role      @default(SALES)
   active        Boolean   @default(true)
+  /// The shop a SALES user works in; null for owners.
+  shopId        String?
+  shop          Location? @relation("ShopStaff", fields: [shopId], references: [id])
 
-  sessions      Session[]
-  accounts      Account[]
-  employee      Employee?
+  sessions         Session[]
+  accounts         Account[]
+  stockMovements   StockMovement[] @relation("MovementCreator")
+  sales            Sale[]          @relation("SaleSeller")
+  recordedPayments Payment[]       @relation("PaymentRecorder")
+  expenses         Expense[]       @relation("ExpenseRecorder")
+  activities       ActivityLog[]
 
-  managedProjects     Project[]     @relation("ProjectManager")
-  assignedDeliverables Deliverable[] @relation("DeliverableAssignee")
-  createdQuotations   Quotation[]   @relation("QuotationCreator")
-  acceptedQuotations  Quotation[]   @relation("QuotationAcceptor")
-  recordedPayments    Payment[]     @relation("PaymentRecorder")
-  markedAttendance    Attendance[]  @relation("AttendanceMarker")
-  decidedLeaves       LeaveRequest[] @relation("LeaveDecider")
-  activities          ActivityLog[]
-
+  @@index([shopId])
   @@map("user")
 }
 
@@ -98,473 +96,275 @@ model Verification {
 }
 
 // ---------------------------------------------------------------------------
-// Clients and enquiries (CRM)
+// Locations: warehouses and shops (owner-managed)
 // ---------------------------------------------------------------------------
 
-enum ClientType {
-  COMPANY
-  INDIVIDUAL
+enum LocationType {
+  WAREHOUSE
+  SHOP
 }
 
-enum ClientStatus {
-  PROSPECT
-  ACTIVE
-  INACTIVE
+model Location {
+  id        String       @id @default(cuid())
+  name      String
+  type      LocationType
+  city      String
+  address   String?
+  active    Boolean      @default(true)
+  sortOrder Int          @default(0)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  staff       User[]          @relation("ShopStaff")
+  stockLevels StockLevel[]
+  movements   StockMovement[]
+  sales       Sale[]
+  expenses    Expense[]
+
+  @@index([type])
 }
 
-model Client {
-  id         String       @id @default(cuid())
-  name       String
-  type       ClientType   @default(COMPANY)
-  status     ClientStatus @default(PROSPECT)
-  contactName String?
-  email      String?
-  phone      String?
-  industry   String?
-  notes      String?
-  isDemo     Boolean      @default(false)
-  createdAt  DateTime     @default(now())
-  updatedAt  DateTime     @updatedAt
+// ---------------------------------------------------------------------------
+// Items and the owner-defined item table columns
+// ---------------------------------------------------------------------------
 
-  enquiries  Enquiry[]
-  quotations Quotation[]
-  projects   Project[]
-  invoices   Invoice[]
+enum ColumnType {
+  TEXT
+  NUMBER
+  DATE
+  MONEY
+  IMAGE
+}
+
+/// Columns of the item table. Built-in columns map to Item fields and can be relabelled,
+/// reordered and hidden but not deleted or retyped; custom columns keep their values in
+/// Item.attributes under `key`.
+model ItemColumn {
+  id        String     @id @default(cuid())
+  key       String     @unique
+  label     String
+  type      ColumnType @default(TEXT)
+  builtIn   Boolean    @default(false)
+  required  Boolean    @default(false)
+  visible   Boolean    @default(true)
+  sortOrder Int        @default(0)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model Item {
+  id            String   @id @default(cuid())
+  partNumber    String
+  partName      String
+  itemCode      String   @unique
+  description   String?
+  purchasePrice Decimal  @default(0) @db.Decimal(14, 2)
+  sellingPrice  Decimal  @default(0) @db.Decimal(14, 2)
+  imagePath     String?
+  /// Values of custom columns, keyed by ItemColumn.key.
+  attributes    Json     @default("{}")
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  stockLevels StockLevel[]
+  movements   StockMovement[]
+  saleItems   SaleItem[]
+
+  @@index([partName])
+  @@index([partNumber])
+  @@index([active])
+}
+
+// ---------------------------------------------------------------------------
+// Stock per location (cache) and the movement ledger (truth)
+// ---------------------------------------------------------------------------
+
+model StockLevel {
+  id         String   @id @default(cuid())
+  itemId     String
+  item       Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  locationId String
+  location   Location @relation(fields: [locationId], references: [id])
+  quantity   Decimal  @default(0) @db.Decimal(12, 2)
+  updatedAt  DateTime @updatedAt
+
+  @@unique([itemId, locationId])
+  @@index([locationId])
+}
+
+enum StockMovementType {
+  RECEIVE
+  ADJUST
+  TRANSFER_OUT
+  TRANSFER_IN
+  SALE
+  SALE_REVERSAL
+}
+
+/// Append-only. `quantity` is signed: positive into the location, negative out of it.
+model StockMovement {
+  id           String            @id @default(cuid())
+  itemId       String
+  item         Item              @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  locationId   String
+  location     Location          @relation(fields: [locationId], references: [id])
+  type         StockMovementType
+  quantity     Decimal           @db.Decimal(12, 2)
+  balanceAfter Decimal           @db.Decimal(12, 2)
+  unitCost     Decimal?          @db.Decimal(14, 2)
+  note         String?
+  /// Shared by the OUT and IN rows of one transfer.
+  transferRef  String?
+  saleId       String?
+  sale         Sale?             @relation(fields: [saleId], references: [id])
+  createdById  String
+  createdBy    User              @relation("MovementCreator", fields: [createdById], references: [id])
+  createdAt    DateTime          @default(now())
+
+  @@index([itemId, createdAt])
+  @@index([locationId, createdAt])
+  @@index([saleId])
+  @@index([transferRef])
+}
+
+// ---------------------------------------------------------------------------
+// Customers, sales, payments, expenses
+// ---------------------------------------------------------------------------
+
+model Customer {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String?
+  address   String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sales Sale[]
 
   @@index([name])
+  @@index([phone])
 }
 
-enum ServiceLine {
-  BRANDING
-  VIDEO_PRODUCTION
-  TV_ADVERTISING
-  DIGITAL_MARKETING
-  WEB_AND_SYSTEMS
-  OTHER
-}
-
-enum EnquiryStage {
-  NEW
-  CONTACTED
-  QUALIFIED
-  QUOTED
-  WON
-  LOST
-}
-
-model Enquiry {
-  id            String       @id @default(cuid())
-  clientId      String
-  client        Client       @relation(fields: [clientId], references: [id])
-  title         String
-  serviceLine   ServiceLine
-  brief         String?
-  source        String?
-  stage         EnquiryStage @default(NEW)
-  estimatedValue Decimal?    @db.Decimal(14, 2)
-  lostReason    String?
-  idempotencyKey String?     @unique
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
-
-  quotations    Quotation[]
-
-  @@index([clientId])
-  @@index([stage])
-}
-
-// ---------------------------------------------------------------------------
-// Service catalogue and quotations
-// ---------------------------------------------------------------------------
-
-model Service {
-  id          String      @id @default(cuid())
-  code        String      @unique
-  name        String
-  description String?
-  serviceLine ServiceLine @default(OTHER)
-  unit        String      @default("each")
-  unitPrice   Decimal     @db.Decimal(14, 2)
-  active      Boolean     @default(true)
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
-
-  quotationItems QuotationItem[]
-  invoiceItems   InvoiceItem[]
-}
-
-enum QuotationStatus {
-  DRAFT
-  SENT
-  ACCEPTED
-  DECLINED
-  EXPIRED
-}
-
-model Quotation {
-  id            String          @id @default(cuid())
-  number        String          @unique
-  clientId      String
-  client        Client          @relation(fields: [clientId], references: [id])
-  enquiryId     String?
-  enquiry       Enquiry?        @relation(fields: [enquiryId], references: [id])
-  title         String
-  status        QuotationStatus @default(DRAFT)
-  currency      String          @default("ETB")
-  issueDate     DateTime        @db.Date
-  validUntil    DateTime        @db.Date
-  subtotal      Decimal         @default(0) @db.Decimal(14, 2)
-  discount      Decimal         @default(0) @db.Decimal(14, 2)
-  total         Decimal         @default(0) @db.Decimal(14, 2)
-  notes         String?
-  createdById   String
-  createdBy     User            @relation("QuotationCreator", fields: [createdById], references: [id])
-  sentAt        DateTime?
-  acceptedAt    DateTime?
-  acceptedById  String?
-  acceptedBy    User?           @relation("QuotationAcceptor", fields: [acceptedById], references: [id])
-  declinedReason String?
-  idempotencyKey String?        @unique
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
-
-  items         QuotationItem[]
-  project       Project?
-  invoices      Invoice[]
-
-  @@index([clientId])
-  @@index([status])
-}
-
-model QuotationItem {
-  id          String    @id @default(cuid())
-  quotationId String
-  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
-  serviceId   String?
-  service     Service?  @relation(fields: [serviceId], references: [id])
-  description String
-  quantity    Decimal   @db.Decimal(12, 2)
-  unitPrice   Decimal   @db.Decimal(14, 2)
-  amount      Decimal   @db.Decimal(14, 2)
-  sortOrder   Int       @default(0)
-
-  @@index([quotationId])
-}
-
-// ---------------------------------------------------------------------------
-// Projects and deliverables
-// ---------------------------------------------------------------------------
-
-enum ProjectStatus {
-  ACTIVE
-  ON_HOLD
-  COMPLETED
-  CANCELLED
-}
-
-model Project {
-  id            String        @id @default(cuid())
-  code          String        @unique
-  name          String
-  clientId      String
-  client        Client        @relation(fields: [clientId], references: [id])
-  quotationId   String?       @unique
-  quotation     Quotation?    @relation(fields: [quotationId], references: [id])
-  status        ProjectStatus @default(ACTIVE)
-  description   String?
-  startDate     DateTime?     @db.Date
-  dueDate       DateTime?     @db.Date
-  completedAt   DateTime?
-  contractValue Decimal       @default(0) @db.Decimal(14, 2)
-  managerId     String?
-  manager       User?         @relation("ProjectManager", fields: [managerId], references: [id])
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
-
-  deliverables  Deliverable[]
-  invoices      Invoice[]
-
-  @@index([clientId])
-  @@index([status])
-}
-
-enum DeliverableStatus {
-  TODO
-  IN_PROGRESS
-  IN_REVIEW
-  DONE
-  CANCELLED
-}
-
-enum DeliverableType {
-  VIDEO
-  REEL
-  TV_AD
-  BRANDING
-  WEB
-  CAMPAIGN
-  OTHER
-}
-
-enum Priority {
-  LOW
-  MEDIUM
-  HIGH
-  URGENT
-}
-
-model Deliverable {
-  id          String            @id @default(cuid())
-  projectId   String
-  project     Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  title       String
-  description String?
-  type        DeliverableType   @default(OTHER)
-  status      DeliverableStatus @default(TODO)
-  priority    Priority          @default(MEDIUM)
-  assigneeId  String?
-  assignee    User?             @relation("DeliverableAssignee", fields: [assigneeId], references: [id])
-  dueDate     DateTime?         @db.Date
-  startedAt   DateTime?
-  completedAt DateTime?
-  sortOrder   Int               @default(0)
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
-
-  @@index([projectId])
-  @@index([assigneeId])
-  @@index([status])
-}
-
-// ---------------------------------------------------------------------------
-// Billing: invoices and manually recorded payments
-// ---------------------------------------------------------------------------
-
-enum InvoiceStatus {
-  DRAFT
-  ISSUED
-  PARTIALLY_PAID
+enum SaleStatus {
   PAID
+  PARTIALLY_PAID
   VOID
 }
 
-model Invoice {
-  id            String        @id @default(cuid())
-  number        String        @unique
-  clientId      String
-  client        Client        @relation(fields: [clientId], references: [id])
-  projectId     String?
-  project       Project?      @relation(fields: [projectId], references: [id])
-  quotationId   String?
-  quotation     Quotation?    @relation(fields: [quotationId], references: [id])
-  status        InvoiceStatus @default(DRAFT)
-  currency      String        @default("ETB")
-  issueDate     DateTime      @db.Date
-  dueDate       DateTime      @db.Date
-  subtotal      Decimal       @default(0) @db.Decimal(14, 2)
-  discount      Decimal       @default(0) @db.Decimal(14, 2)
-  total         Decimal       @default(0) @db.Decimal(14, 2)
-  amountPaid    Decimal       @default(0) @db.Decimal(14, 2)
-  notes         String?
-  issuedAt      DateTime?
-  paidAt        DateTime?
-  idempotencyKey String?      @unique
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+model Sale {
+  id             String     @id @default(cuid())
+  number         String     @unique
+  shopId         String
+  shop           Location   @relation(fields: [shopId], references: [id])
+  soldById       String
+  soldBy         User       @relation("SaleSeller", fields: [soldById], references: [id])
+  customerId     String?
+  customer       Customer?  @relation(fields: [customerId], references: [id])
+  status         SaleStatus @default(PAID)
+  saleDate       DateTime   @db.Date
+  subtotal       Decimal    @default(0) @db.Decimal(14, 2)
+  discount       Decimal    @default(0) @db.Decimal(14, 2)
+  total          Decimal    @default(0) @db.Decimal(14, 2)
+  amountPaid     Decimal    @default(0) @db.Decimal(14, 2)
+  note           String?
+  voidedAt       DateTime?
+  voidReason     String?
+  idempotencyKey String?    @unique
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
 
-  items         InvoiceItem[]
-  payments      Payment[]
+  items     SaleItem[]
+  payments  Payment[]
+  movements StockMovement[]
 
-  @@index([clientId])
+  @@index([shopId, saleDate])
+  @@index([customerId])
   @@index([status])
-  @@index([dueDate])
 }
 
-model InvoiceItem {
-  id          String   @id @default(cuid())
-  invoiceId   String
-  invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-  serviceId   String?
-  service     Service? @relation(fields: [serviceId], references: [id])
+model SaleItem {
+  id          String  @id @default(cuid())
+  saleId      String
+  sale        Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  itemId      String
+  item        Item    @relation(fields: [itemId], references: [id])
   description String
-  quantity    Decimal  @db.Decimal(12, 2)
-  unitPrice   Decimal  @db.Decimal(14, 2)
-  amount      Decimal  @db.Decimal(14, 2)
-  sortOrder   Int      @default(0)
+  quantity    Decimal @db.Decimal(12, 2)
+  unitPrice   Decimal @db.Decimal(14, 2)
+  /// Purchase price at the time of sale, for margin reports.
+  unitCost    Decimal @default(0) @db.Decimal(14, 2)
+  amount      Decimal @db.Decimal(14, 2)
+  sortOrder   Int     @default(0)
 
-  @@index([invoiceId])
+  @@index([saleId])
+  @@index([itemId])
 }
 
 enum PaymentMethod {
   CASH
   BANK_TRANSFER
   MOBILE_MONEY
-  CHEQUE
 }
 
-/// A manually recorded payment (no payment processing is performed).
+/// A manually recorded payment (deposit or later instalment); no processing happens.
 model Payment {
-  id            String        @id @default(cuid())
-  invoiceId     String
-  invoice       Invoice       @relation(fields: [invoiceId], references: [id])
-  amount        Decimal       @db.Decimal(14, 2)
-  method        PaymentMethod
-  reference     String?
-  receivedOn    DateTime      @db.Date
-  note          String?
-  recordedById  String
-  recordedBy    User          @relation("PaymentRecorder", fields: [recordedById], references: [id])
-  idempotencyKey String?      @unique
-  createdAt     DateTime      @default(now())
+  id             String        @id @default(cuid())
+  saleId         String
+  sale           Sale          @relation(fields: [saleId], references: [id])
+  amount         Decimal       @db.Decimal(14, 2)
+  method         PaymentMethod
+  reference      String?
+  receivedOn     DateTime      @db.Date
+  note           String?
+  recordedById   String
+  recordedBy     User          @relation("PaymentRecorder", fields: [recordedById], references: [id])
+  idempotencyKey String?       @unique
+  createdAt      DateTime      @default(now())
 
-  @@index([invoiceId])
+  @@index([saleId])
   @@index([receivedOn])
 }
 
-// ---------------------------------------------------------------------------
-// HR: employees, departments, job titles, attendance, leave
-// ---------------------------------------------------------------------------
+model Expense {
+  id             String        @id @default(cuid())
+  expenseDate    DateTime      @db.Date
+  category       String
+  description    String
+  amount         Decimal       @db.Decimal(14, 2)
+  method         PaymentMethod
+  locationId     String?
+  location       Location?     @relation(fields: [locationId], references: [id])
+  recordedById   String
+  recordedBy     User          @relation("ExpenseRecorder", fields: [recordedById], references: [id])
+  idempotencyKey String?       @unique
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
-model Department {
-  id        String     @id @default(cuid())
-  name      String     @unique
-  createdAt DateTime   @default(now())
-  employees Employee[]
-}
-
-model Designation {
-  id        String     @id @default(cuid())
-  title     String     @unique
-  createdAt DateTime   @default(now())
-  employees Employee[]
-}
-
-enum EmployeeStatus {
-  ACTIVE
-  ON_LEAVE
-  INACTIVE
-}
-
-model Employee {
-  id            String         @id @default(cuid())
-  employeeNo    String         @unique
-  firstName     String
-  lastName      String
-  email         String?
-  phone         String?
-  departmentId  String?
-  department    Department?    @relation(fields: [departmentId], references: [id])
-  designationId String?
-  designation   Designation?   @relation(fields: [designationId], references: [id])
-  userId        String?        @unique
-  user          User?          @relation(fields: [userId], references: [id])
-  reportsToId   String?
-  reportsTo     Employee?      @relation("ReportsTo", fields: [reportsToId], references: [id])
-  reports       Employee[]     @relation("ReportsTo")
-  joinDate      DateTime       @db.Date
-  status        EmployeeStatus @default(ACTIVE)
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-
-  attendance    Attendance[]
-  leaveRequests LeaveRequest[]
-
-  @@index([departmentId])
-}
-
-enum AttendanceStatus {
-  PRESENT
-  ABSENT
-  ON_LEAVE
-  HALF_DAY
-  REMOTE
-}
-
-model Attendance {
-  id         String           @id @default(cuid())
-  employeeId String
-  employee   Employee         @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  date       DateTime         @db.Date
-  status     AttendanceStatus
-  note       String?
-  markedById String?
-  markedBy   User?            @relation("AttendanceMarker", fields: [markedById], references: [id])
-  createdAt  DateTime         @default(now())
-  updatedAt  DateTime         @updatedAt
-
-  @@unique([employeeId, date])
-  @@index([date])
-}
-
-model LeaveType {
-  id                     String         @id @default(cuid())
-  name                   String         @unique
-  annualEntitlementDays  Int
-  paid                   Boolean        @default(true)
-  active                 Boolean        @default(true)
-  requests               LeaveRequest[]
-}
-
-enum LeaveStatus {
-  PENDING
-  APPROVED
-  REJECTED
-  CANCELLED
-}
-
-/// Rule-based approval: the first policy whose `upToDays` is null or >= requested days
-/// (ordered by sortOrder) decides which role must approve.
-model LeaveApprovalPolicy {
-  id           String @id @default(cuid())
-  name         String
-  upToDays     Int?
-  approverRole Role
-  sortOrder    Int    @default(0)
-}
-
-model LeaveRequest {
-  id             String      @id @default(cuid())
-  employeeId     String
-  employee       Employee    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  leaveTypeId    String
-  leaveType      LeaveType   @relation(fields: [leaveTypeId], references: [id])
-  startDate      DateTime    @db.Date
-  endDate        DateTime    @db.Date
-  days           Int
-  reason         String?
-  status         LeaveStatus @default(PENDING)
-  approverRole   Role
-  decidedById    String?
-  decidedBy      User?       @relation("LeaveDecider", fields: [decidedById], references: [id])
-  decidedAt      DateTime?
-  decisionNote   String?
-  idempotencyKey String?     @unique
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
-
-  @@index([employeeId])
-  @@index([status])
+  @@index([expenseDate])
+  @@index([locationId])
 }
 
 // ---------------------------------------------------------------------------
 // Cross-cutting
 // ---------------------------------------------------------------------------
 
-/// Document numbering (QTN-2026-0001 etc.) with row locking in a transaction.
+/// Document numbering (SAL-2026-0001 etc.) with an atomic upsert in a transaction.
 model Counter {
   key   String @id
   value Int    @default(0)
 }
 
 model ActivityLog {
-  id         String   @id @default(cuid())
-  actorId    String?
-  actor      User?    @relation(fields: [actorId], references: [id])
-  entity     String
-  entityId   String
-  action     String
-  summary    String
-  createdAt  DateTime @default(now())
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id])
+  entity    String
+  entityId  String
+  action    String
+  summary   String
+  createdAt DateTime @default(now())
 
   @@index([entity, entityId])
   @@index([createdAt])

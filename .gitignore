@@ -43,3 +43,6 @@ next-env.d.ts
 
 # Prisma generated client (rebuilt by `prisma generate`)
 /src/generated/
+
+# Uploaded item pictures (served through an authenticated route)
+/uploads/

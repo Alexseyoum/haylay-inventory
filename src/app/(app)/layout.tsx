@@ -10,18 +10,13 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser();
   const a = user.ability;
 
+  // Entries are added here as their screens are built (see docs/PROGRESS.md).
   const items: NavItem[] = [
-    { key: "dashboard", label: "Dashboard", href: "/dashboard", group: "Work" },
-    ...(canDo(a, "read", "Client") ? [{ key: "clients", label: "Clients", href: "/clients", group: "Work" } as NavItem] : []),
-    ...(canDo(a, "read", "Enquiry") ? [{ key: "enquiries", label: "Enquiries", href: "/enquiries", group: "Work" } as NavItem] : []),
-    ...(canDo(a, "read", "Project") ? [{ key: "projects", label: user.role === "CREATIVE" ? "My work" : "Projects", href: "/projects", group: "Work" } as NavItem] : []),
-    ...(canDo(a, "read", "Quotation") ? [{ key: "quotations", label: "Quotations", href: "/quotations", group: "Money" } as NavItem] : []),
-    ...(canDo(a, "read", "Invoice") ? [{ key: "invoices", label: "Invoices", href: "/invoices", group: "Money" } as NavItem] : []),
-    ...(canDo(a, "read", "Employee") ? [{ key: "employees", label: user.role === "CREATIVE" ? "My profile" : "Employees", href: "/hr/employees", group: "People" } as NavItem] : []),
-    ...(canDo(a, "read", "Attendance") ? [{ key: "attendance", label: "Attendance", href: "/hr/attendance", group: "People" } as NavItem] : []),
-    ...(canDo(a, "read", "LeaveRequest") ? [{ key: "leave", label: "Leave", href: "/hr/leave", group: "People" } as NavItem] : []),
+    { key: "dashboard", label: "Dashboard", href: "/dashboard", group: "Overview" },
     ...(canDo(a, "manage", "Settings") ? [{ key: "settings", label: "Settings", href: "/settings", group: "Admin" } as NavItem] : []),
   ];
+
+  const roleLabel = user.shopName ? `${ROLE_LABELS[user.role]} · ${user.shopName}` : ROLE_LABELS[user.role];
 
   return (
     <div className="flex min-h-screen">
@@ -38,8 +33,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             <MobileNav items={items} />
             <Brand compact />
           </div>
-          <div className="hidden text-sm text-muted-foreground lg:block">Haylay · inventory & sales</div>
-          <UserMenu name={user.name} email={user.email} roleLabel={ROLE_LABELS[user.role]} signOut={signOutAction} />
+          <div className="hidden text-sm text-muted-foreground lg:block">Inventory &amp; Sales System</div>
+          <UserMenu name={user.name} email={user.email} roleLabel={roleLabel} signOut={signOutAction} />
         </header>
         <main className="flex-1 px-4 py-6 lg:px-8">{children}</main>
       </div>

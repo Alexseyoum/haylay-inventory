@@ -39,7 +39,7 @@ export function PageHeader({
             ))}
           </nav>
         ) : null}
-        {eyebrow ? <p className="text-xs font-medium uppercase tracking-[0.14em] text-brand-teal-700">{eyebrow}</p> : null}
+        {eyebrow ? <p className="text-xs font-medium uppercase tracking-[0.14em] text-brand-700">{eyebrow}</p> : null}
         <h1 className="truncate text-2xl font-semibold tracking-tight">{title}</h1>
         {description ? <p className="mt-1 text-sm text-muted-foreground">{description}</p> : null}
       </div>

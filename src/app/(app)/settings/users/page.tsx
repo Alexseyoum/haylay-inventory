@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { KeyRound } from "lucide-react";
 import { requirePageAbility } from "@/lib/session";
 import { listUsers } from "@/server/users/queries";
+import { listShops } from "@/server/locations/queries";
 import { PageHeader } from "@/components/app/page-header";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,11 +11,11 @@ import { UsersTable } from "@/components/settings/users-table";
 
 export const metadata: Metadata = { title: "Users" };
 
-const DEMO_EMAILS = ["owner@haylay.demo", "manager@haylay.demo", "hr@haylay.demo", "hana@haylay.demo", "samuel@haylay.demo", "yonas@haylay.demo"];
+const DEMO_EMAILS = ["owner@haylay.demo", "sales.addis@haylay.demo", "sales.mekele@haylay.demo"];
 
 export default async function UsersPage() {
   const user = await requirePageAbility("manage", "Settings");
-  const users = await listUsers();
+  const [users, shops] = await Promise.all([listUsers(), listShops()]);
   const active = users.filter((u) => u.active).length;
 
   return (
@@ -22,8 +23,8 @@ export default async function UsersPage() {
       <PageHeader
         crumbs={[{ label: "Settings", href: "/settings" }, { label: "Users" }]}
         title="Users"
-        description={`${users.length} account${users.length === 1 ? "" : "s"}, ${active} active. Roles decide what each person can see and do.`}
-        actions={<CreateUserDialog />}
+        description={`${users.length} account${users.length === 1 ? "" : "s"}, ${active} active. Owners see everything; a salesperson sees only their shop.`}
+        actions={<CreateUserDialog shops={shops} />}
       />
 
       <Alert className="mb-4">
@@ -45,8 +46,8 @@ export default async function UsersPage() {
       </Alert>
 
       <Card>
-        <CardContent>
-          <UsersTable users={users} currentUserId={user.id} />
+        <CardContent className="overflow-x-auto">
+          <UsersTable users={users} shops={shops} currentUserId={user.id} />
         </CardContent>
       </Card>
     </>

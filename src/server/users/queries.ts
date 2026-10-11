@@ -9,8 +9,8 @@ export interface UserRow {
   email: string;
   role: Role;
   active: boolean;
-  employeeName: string | null;
-  employeeNo: string | null;
+  shopId: string | null;
+  shopName: string | null;
   /** ISO timestamp (serialisable for the client table). */
   createdAt: string;
 }
@@ -24,7 +24,7 @@ export async function listUsers(): Promise<UserRow[]> {
       role: true,
       active: true,
       createdAt: true,
-      employee: { select: { firstName: true, lastName: true, employeeNo: true } },
+      shop: { select: { id: true, name: true } },
     },
     orderBy: [{ createdAt: "asc" }, { name: "asc" }],
   });
@@ -34,8 +34,8 @@ export async function listUsers(): Promise<UserRow[]> {
     email: u.email,
     role: u.role,
     active: u.active,
-    employeeName: u.employee ? `${u.employee.firstName} ${u.employee.lastName}` : null,
-    employeeNo: u.employee?.employeeNo ?? null,
+    shopId: u.shop?.id ?? null,
+    shopName: u.shop?.name ?? null,
     createdAt: u.createdAt.toISOString(),
   }));
 }

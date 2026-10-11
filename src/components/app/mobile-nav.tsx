@@ -15,7 +15,7 @@ export function MobileNav({ items }: { items: NavItem[] }) {
       </SheetTrigger>
       <SheetContent side="left" className="w-72 bg-sidebar p-3 text-sidebar-foreground">
         <SheetHeader className="px-3 pt-2">
-          <SheetTitle className="text-brand-gold-500">Haylay</SheetTitle>
+          <SheetTitle className="text-brand-accent-500">Inventory &amp; Sales</SheetTitle>
         </SheetHeader>
         <Sidebar items={items} onNavigate={() => setOpen(false)} />
       </SheetContent>

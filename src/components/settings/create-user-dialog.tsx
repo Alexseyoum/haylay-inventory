@@ -8,23 +8,28 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ROLE_LABELS, type Role } from "@/lib/abilities";
+import { SimpleSelect } from "@/components/app/simple-select";
+import { ROLE_LABELS, ROLES, type Role } from "@/lib/abilities";
 import type { FieldErrors } from "@/domain/schemas";
 import { createUserAction } from "@/server/users/actions";
+import type { LocationOption } from "@/server/locations/queries";
 
-const ROLE_ITEMS: ReadonlyArray<{ value: Role; label: string }> = (["OWNER", "MANAGER", "HR", "CREATIVE"] as const).map((r) => ({ value: r, label: ROLE_LABELS[r] }));
+const ROLE_OPTIONS = ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }));
 
-export function CreateUserDialog() {
+export function CreateUserDialog({ shops }: { shops: LocationOption[] }) {
   const router = useRouter();
+  const shopOptions = shops.map((s) => ({ value: s.id, label: `${s.name} · ${s.city}` }));
+  const defaultShop = shops[0]?.id ?? null;
   const [open, setOpen] = useState(false);
-  const [role, setRole] = useState<Role>("CREATIVE");
+  const [role, setRole] = useState<Role>("SALES");
+  const [shopId, setShopId] = useState<string | null>(defaultShop);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   function reset() {
-    setRole("CREATIVE");
+    setRole("SALES");
+    setShopId(defaultShop);
     setFieldErrors({});
     setFormError(null);
   }
@@ -33,7 +38,7 @@ export function CreateUserDialog() {
     event.preventDefault();
     const form = event.currentTarget;
     const fd = new FormData(form);
-    const input = { name: fd.get("name"), email: fd.get("email"), password: fd.get("password"), role };
+    const input = { name: fd.get("name"), email: fd.get("email"), password: fd.get("password"), role, shopId: role === "SALES" ? shopId : null };
     startTransition(async () => {
       const result = await createUserAction(input);
       if (!result.ok) {
@@ -87,21 +92,18 @@ export function CreateUserDialog() {
             </Field>
             <Field data-invalid={Boolean(fieldErrors.role) || undefined}>
               <FieldLabel htmlFor="new-user-role">Role</FieldLabel>
-              <Select items={ROLE_ITEMS} value={role} onValueChange={(v) => v && setRole(v)} disabled={pending}>
-                <SelectTrigger id="new-user-role" className="w-full" aria-invalid={Boolean(fieldErrors.role) || undefined}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {ROLE_ITEMS.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FieldDescription>Owners administer users and settings; managers run clients, quotations, projects and billing.</FieldDescription>
+              <SimpleSelect id="new-user-role" value={role} onChange={(v) => v && setRole(v as Role)} options={ROLE_OPTIONS} disabled={pending} invalid={Boolean(fieldErrors.role)} />
+              <FieldDescription>Owners see everything and administer settings; salespeople see and sell from their own shop only.</FieldDescription>
               <FieldError>{fieldErrors.role?.[0]}</FieldError>
             </Field>
+            {role === "SALES" ? (
+              <Field data-invalid={Boolean(fieldErrors.shopId) || undefined}>
+                <FieldLabel htmlFor="new-user-shop">Shop</FieldLabel>
+                <SimpleSelect id="new-user-shop" value={shopId} onChange={setShopId} options={shopOptions} placeholder="Choose a shop" disabled={pending || !shops.length} invalid={Boolean(fieldErrors.shopId)} />
+                {!shops.length ? <FieldDescription>No active shop exists yet. Create one under Settings first.</FieldDescription> : null}
+                <FieldError>{fieldErrors.shopId?.[0]}</FieldError>
+              </Field>
+            ) : null}
           </FieldGroup>
           {formError ? (
             <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
