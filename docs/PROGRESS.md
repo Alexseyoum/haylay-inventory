@@ -19,7 +19,7 @@ One entry per checkpoint: what was built, what changed, what to QA, what is next
 - Seed: 4 locations (warehouse + shop in Addis Ababa and Mekele, an assumption), owner + 2 salespeople, 9 item columns (7 built-in, 2 custom incl. an Amharic label), 14 items with Amharic names in a custom column, opening stock received into warehouses and transferred to shops, 3 customers, activity entries.
 - Tests rewritten for OWNER vs SALES. Docs: CONVENTIONS.md and README rewritten; `.gitignore` ignores `/uploads/`.
 
-**Verified:** `npm run typecheck` and `npm run lint` pass. NOT yet verified: migration and seed against a live database (Docker not started), Playwright tests.
+**Verified:** typecheck, lint, migration and seed against PostgreSQL (ledger matches cached levels: 14 items, 84 movements, 56 levels, 2185 units), all 10 Playwright tests pass.
 
 **QA when the database is up:** sign in as all three accounts; owner sees four locations and Settings > Users with shop assignment; salesperson sees only their shop and is bounced from /settings.
 
