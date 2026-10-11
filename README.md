@@ -70,3 +70,15 @@ Public sign-up is disabled; the owner creates users under Settings.
 - `docs/` – conventions, requirements and decisions (`REQUIREMENTS.md`), checkpoint log (`PROGRESS.md`)
 
 The state of the codebase before the inventory reshape (with the inherited agency modules) is tagged `platform-bootstrap`.
+
+## Screens
+
+| Area | Owner | Salesperson |
+| --- | --- | --- |
+| Dashboard | sales today and this month, balances to collect, stock everywhere, recent sales and activity | sales and stock of their own shop |
+| Items | add, edit, delete, pictures, custom columns, quantity per location, purchase and selling price | read-only list with the quantity at their shop |
+| Stock | receive, adjust to a count, transfer between locations, full ledger | ledger of their shop |
+| Sales | every shop, void with refund, margins | record sales from their shop, cash or with a deposit, later payments |
+| Customers | all customers and balances, delete unused | all customers and balances, their shop's sales |
+| Expenses, Reports | yes | no |
+| Settings | locations, item columns (names in any language), users | no |

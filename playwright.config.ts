@@ -9,7 +9,8 @@ process.env.TEMP = process.env.TEMP ?? scratch;
 export default defineConfig({
   testDir: "./tests/e2e",
   timeout: 60_000,
-  expect: { timeout: 10_000 },
+  // Dev mode compiles routes and actions on first use; allow for that in assertions.
+  expect: { timeout: 20_000 },
   fullyParallel: false,
   workers: 1,
   retries: 0,

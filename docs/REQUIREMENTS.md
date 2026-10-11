@@ -82,3 +82,10 @@ Built-in column keys: partNumber, partName, itemCode, quantity (derived from Sto
 - **decision** (checkpoint 6) A salesperson sees every customer and their total balance, but only the sales and payments of their own shop. Customers with any sale on record cannot be deleted.
 - **decision** (checkpoint 5) Stock adjustments are entered as the counted quantity; the difference is what gets recorded, always with a reason.
 - **decision** (checkpoint 3) Items that were ever sold can only be deactivated, never deleted; items never sold can be deleted together with their stock history.
+
+## Unknowns added during the build
+
+- Returns and refunds: the demo voids a whole sale and records the refund; partial returns would need their own flow.
+- Receipt or invoice printing for the customer at the counter.
+- Whether salespeople should be allowed to record expenses (petty cash) at their shop.
+- Low-stock alerts: a reorder level per item and shop if the owner wants warnings.

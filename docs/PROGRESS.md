@@ -2,6 +2,21 @@
 
 One entry per checkpoint: what was built, what changed, what to QA, what is next. Newest first. Keep entries short; this file exists so context survives session resets and automatic compaction. Requirements and decisions live in [REQUIREMENTS.md](REQUIREMENTS.md).
 
+## Checkpoint 8 — 2026-10-11 — Ethiopic font, demo seed, production build
+
+**Built:**
+- Noto Sans Ethiopic (via next/font) added to the font stack after Geist, so Amharic and Tigrinya labels and values render everywhere without changing the Latin look. App title is now "Inventory & Sales System".
+- Seed now includes 4 sales (cash and payment plans, one still partly paid), 6 payments, 3 expenses and matching ledger movements, so the dashboards and Reports are populated on a fresh database. `npm run db:seed -- --force` reloads it.
+- Uploads path marked with the turbopackIgnore hint so `next build` no longer traces the project folder.
+- README gains a screens-by-role table; REQUIREMENTS gains new unknowns (partial returns, receipts, petty cash by salespeople, low-stock alerts).
+- Playwright assertion timeout raised to 20 s: dev mode compiles routes and actions on first use, which made one dialog exceed 10 s during a full run.
+
+**Verified:** typecheck, lint, `next build` with no warnings, seed trial on a scratch database (4 sales, 6 payments, 3 expenses, 91 movements, ledger and paid amounts reconcile), 25 Playwright tests pass.
+
+**Demo instructions:** `npm run db:seed -- --force` for clean data, then `npm run build && npm start` for a fast demo on http://localhost:3000. Accounts in the README.
+
+**Next:** client feedback. Candidates already identified: inline editing of quantity and custom cells on the item table, per-person quotas inside a shop, receipts, partial returns, low-stock alerts, branding assets.
+
 ## Checkpoint 7 — 2026-10-11 — Dashboards, reports, expenses
 
 **Built:**
@@ -16,7 +31,7 @@ One entry per checkpoint: what was built, what changed, what to QA, what is next
 
 **QA:** Reports as owner with "This month": figures should match the Sales and Expenses pages; try the shop filter. Dashboard tiles link to the right screens.
 
-**Next:** checkpoint 8, Ethiopic font, polish, final test pass, production build check.
+**Next:** done, see checkpoint 8.
 
 ## Checkpoint 6 — 2026-10-11 — Sales, customers, payment plans
 

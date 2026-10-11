@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Noto_Sans_Ethiopic } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
@@ -14,14 +14,21 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// Ethiopic glyphs (Amharic, Tigrinya) fall through to this face wherever Geist has no glyph.
+const notoEthiopic = Noto_Sans_Ethiopic({
+  variable: "--font-ethiopic",
+  subsets: ["ethiopic"],
+  weight: ["400", "500", "600", "700"],
+});
+
 export const metadata: Metadata = {
-  title: { default: "Haylay Inventory", template: "%s | Haylay Inventory" },
-  description: "Inventory and sales system for Haylay.",
+  title: { default: "Inventory & Sales System", template: "%s | Inventory & Sales" },
+  description: "Inventory and sales system: items, stock across warehouses and shops, sales and customer balances.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${notoEthiopic.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <TooltipProvider>{children}</TooltipProvider>
         <Toaster position="top-right" richColors closeButton />

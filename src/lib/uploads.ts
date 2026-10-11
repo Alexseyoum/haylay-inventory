@@ -5,7 +5,8 @@ import sharp from "sharp";
 
 // Item pictures live outside the repo tree by default (./uploads, git-ignored) and are
 // served only through the authenticated route at /api/uploads/items/[file].
-const ROOT = path.resolve(process.env.UPLOADS_DIR ?? path.join(process.cwd(), "uploads"));
+// The folder is runtime data, not code to trace: see the turbopackIgnore hint from `next build`.
+const ROOT = path.resolve(/*turbopackIgnore: true*/ process.env.UPLOADS_DIR ?? path.join(process.cwd(), "uploads"));
 const ITEMS_DIR = path.join(ROOT, "items");
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;

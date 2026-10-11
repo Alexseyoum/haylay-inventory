@@ -9,6 +9,7 @@ import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
 import { prisma } from "../src/lib/db";
+import { nextSaleNumber } from "../src/lib/numbering";
 
 const force = process.argv.includes("--force");
 const PASSWORD = process.env.DEMO_SEED_PASSWORD;
@@ -17,10 +18,12 @@ if (!PASSWORD || PASSWORD === "change-me") {
   process.exit(1);
 }
 
+const d = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 const ts = (iso: string) => new Date(iso);
 
 type Role = "OWNER" | "SALES";
-type MovementType = "RECEIVE" | "ADJUST" | "TRANSFER_OUT" | "TRANSFER_IN";
+type MovementType = "RECEIVE" | "ADJUST" | "TRANSFER_OUT" | "TRANSFER_IN" | "SALE";
+type PaymentMethod = "CASH" | "BANK_TRANSFER" | "MOBILE_MONEY";
 
 async function wipe() {
   // Order respects foreign keys.
@@ -82,6 +85,7 @@ async function move(args: {
   unitCost?: number;
   note?: string;
   transferRef?: string;
+  saleId?: string;
   createdById: string;
   createdAt: Date;
 }) {
@@ -99,6 +103,7 @@ async function move(args: {
       unitCost: args.unitCost,
       note: args.note,
       transferRef: args.transferRef,
+      saleId: args.saleId,
       createdById: args.createdById,
       createdAt: args.createdAt,
     },
@@ -133,6 +138,14 @@ const ITEMS: Array<[string, string, string, string, string, number, number, numb
   ["HL-TRE-01", "Tie rod end", "1013", "ታይ ሮድ", "555", 650, 950, 60, 40, 20, 12],
   ["HL-WPR-20", "Wiper blade 20 inch", "1014", "ዋይፐር", "Bosch", 280, 450, 100, 70, 40, 30],
 ];
+
+interface SeedItem {
+  id: string;
+  partName: string;
+  itemCode: string;
+  purchasePrice: number;
+  sellingPrice: number;
+}
 
 async function main() {
   const existing = await prisma.user.findFirst({ where: { role: "OWNER" } });
@@ -176,10 +189,12 @@ async function main() {
   console.log("Creating items and stock...");
   const received = ts("2026-09-20T08:00:00.000Z");
   const moved = ts("2026-10-01T09:00:00.000Z");
+  const items: Record<string, SeedItem> = {};
   for (const [partNumber, partName, itemCode, nameAm, brand, purchasePrice, sellingPrice, aWh, mWh, aShop, mShop] of ITEMS) {
     const item = await prisma.item.create({
       data: { partNumber, partName, itemCode, purchasePrice, sellingPrice, attributes: { name_am: nameAm, brand } },
     });
+    items[itemCode] = { id: item.id, partName, itemCode, purchasePrice, sellingPrice };
     await move({ itemId: item.id, locationId: addisWh.id, type: "RECEIVE", quantity: aWh, unitCost: purchasePrice, note: "Opening stock", createdById: owner, createdAt: received });
     await move({ itemId: item.id, locationId: mekeleWh.id, type: "RECEIVE", quantity: mWh, unitCost: purchasePrice, note: "Opening stock", createdById: owner, createdAt: received });
     await transfer(item.id, addisWh.id, addisShop.id, aShop, owner, moved, "Stock for the shop");
@@ -187,11 +202,74 @@ async function main() {
   }
 
   console.log("Creating customers...");
-  await prisma.customer.createMany({
+  const abebe = await prisma.customer.create({ data: { name: "Abebe Garage", phone: "+251 911 000 111", address: "Bole, Addis Ababa" } });
+  const mekeleTransport = await prisma.customer.create({ data: { name: "Mekele Transport PLC", phone: "+251 914 000 222", address: "Kedamay Weyane, Mekele" } });
+  await prisma.customer.create({ data: { name: "ሰላም ጋራዥ", phone: "+251 912 000 333", address: "Megenagna, Addis Ababa" } });
+
+  console.log("Creating sales and payments...");
+  async function sale(opts: {
+    shopId: string;
+    sellerId: string;
+    customerId?: string;
+    date: string;
+    at: string;
+    lines: Array<[string, number]>;
+    paid: number;
+    method: PaymentMethod;
+  }) {
+    const number = await nextSaleNumber(prisma, d(opts.date).getUTCFullYear());
+    const lines = opts.lines.map(([code, quantity], i) => {
+      const it = items[code];
+      return { itemId: it.id, description: `${it.partName} (${it.itemCode})`, quantity, unitPrice: it.sellingPrice, unitCost: it.purchasePrice, amount: quantity * it.sellingPrice, sortOrder: i };
+    });
+    const total = lines.reduce((s, l) => s + l.amount, 0);
+    const fullyPaid = opts.paid >= total;
+    const created = await prisma.sale.create({
+      data: {
+        number,
+        shopId: opts.shopId,
+        soldById: opts.sellerId,
+        customerId: opts.customerId,
+        status: fullyPaid ? "PAID" : "PARTIALLY_PAID",
+        saleDate: d(opts.date),
+        subtotal: total,
+        discount: 0,
+        total,
+        amountPaid: opts.paid,
+        createdAt: ts(opts.at),
+        items: { create: lines },
+      },
+    });
+    for (const l of lines) {
+      await move({ itemId: l.itemId, locationId: opts.shopId, type: "SALE", quantity: -l.quantity, note: `Sale ${number}`, saleId: created.id, createdById: opts.sellerId, createdAt: ts(opts.at) });
+    }
+    if (opts.paid > 0) {
+      await prisma.payment.create({
+        data: { saleId: created.id, amount: opts.paid, method: opts.method, receivedOn: d(opts.date), note: fullyPaid ? "Paid at sale" : "Deposit at sale", recordedById: opts.sellerId, createdAt: ts(opts.at) },
+      });
+    }
+    return { id: created.id, number, total };
+  }
+
+  async function laterPayment(saleId: string, amount: number, date: string, method: PaymentMethod, recordedById: string, total: number, paidSoFar: number) {
+    await prisma.payment.create({ data: { saleId, amount, method, receivedOn: d(date), recordedById, createdAt: ts(`${date}T10:00:00.000Z`) } });
+    const paid = paidSoFar + amount;
+    await prisma.sale.update({ where: { id: saleId }, data: { amountPaid: paid, status: paid >= total ? "PAID" : "PARTIALLY_PAID" } });
+  }
+
+  const s1 = await sale({ shopId: addisShop.id, sellerId: kidus, date: "2026-10-03", at: "2026-10-03T07:40:00.000Z", lines: [["1005", 2], ["1003", 1]], paid: 1250, method: "CASH" });
+  const s2 = await sale({ shopId: mekeleShop.id, sellerId: selam, customerId: mekeleTransport.id, date: "2026-10-05", at: "2026-10-05T08:15:00.000Z", lines: [["1012", 1], ["1006", 2]], paid: 5000, method: "BANK_TRANSFER" });
+  await laterPayment(s2.id, 3000, "2026-10-09", "MOBILE_MONEY", selam, s2.total, 5000);
+  const s3 = await sale({ shopId: addisShop.id, sellerId: kidus, customerId: abebe.id, date: "2026-10-07", at: "2026-10-07T11:05:00.000Z", lines: [["1002", 4]], paid: 4000, method: "CASH" });
+  await laterPayment(s3.id, 6400, "2026-10-10", "CASH", kidus, s3.total, 4000);
+  const s4 = await sale({ shopId: mekeleShop.id, sellerId: selam, date: "2026-10-10", at: "2026-10-10T13:30:00.000Z", lines: [["1014", 3], ["1009", 2]], paid: 1870, method: "CASH" });
+
+  console.log("Creating expenses...");
+  await prisma.expense.createMany({
     data: [
-      { name: "Abebe Garage", phone: "+251 911 000 111", address: "Bole, Addis Ababa" },
-      { name: "Mekele Transport PLC", phone: "+251 914 000 222", address: "Kedamay Weyane, Mekele" },
-      { name: "ሰላም ጋራዥ", phone: "+251 912 000 333", address: "Megenagna, Addis Ababa" },
+      { expenseDate: d("2026-10-02"), category: "Rent", description: "Addis Ababa shop rent, October", amount: 15000, method: "BANK_TRANSFER", locationId: addisShop.id, recordedById: owner },
+      { expenseDate: d("2026-10-06"), category: "Transport", description: "Delivery of stock to Mekele", amount: 3500, method: "CASH", locationId: mekeleWh.id, recordedById: owner },
+      { expenseDate: d("2026-10-08"), category: "Utilities", description: "Electricity, Addis Ababa warehouse", amount: 1200, method: "CASH", locationId: addisWh.id, recordedById: owner },
     ],
   });
 
@@ -203,6 +281,10 @@ async function main() {
   await log(owner, "Stock", "seed", "transferred", "Stock transferred from the warehouses to both shops", "2026-10-01T09:30:00.000Z");
   await log(owner, "User", kidus, "created", "User Kidus Tesfaye (Sales) assigned to Addis Ababa Shop", "2026-10-02T08:00:00.000Z");
   await log(owner, "User", selam, "created", "User Selam Berhe (Sales) assigned to Mekele Shop", "2026-10-02T08:05:00.000Z");
+  await log(kidus, "Sale", s1.id, "created", `Sale ${s1.number} of ETB 1,250.00 at Addis Ababa Shop by Kidus Tesfaye`, "2026-10-03T07:41:00.000Z");
+  await log(selam, "Sale", s2.id, "created", `Sale ${s2.number} of ETB 11,900.00 at Mekele Shop by Selam Berhe (ETB 6,900.00 outstanding)`, "2026-10-05T08:16:00.000Z");
+  await log(kidus, "Sale", s3.id, "payment_recorded", `Payment of ETB 6,400.00 recorded against ${s3.number} by Kidus Tesfaye; fully paid`, "2026-10-10T10:00:00.000Z");
+  await log(selam, "Sale", s4.id, "created", `Sale ${s4.number} of ETB 1,870.00 at Mekele Shop by Selam Berhe`, "2026-10-10T13:31:00.000Z");
 
   console.log("Seed complete.");
   console.log("Accounts: owner@haylay.demo (Owner), sales.addis@haylay.demo and sales.mekele@haylay.demo (Sales). Password: DEMO_SEED_PASSWORD from .env.");
