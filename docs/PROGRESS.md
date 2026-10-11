@@ -2,6 +2,22 @@
 
 One entry per checkpoint: what was built, what changed, what to QA, what is next. Newest first. Keep entries short; this file exists so context survives session resets and automatic compaction. Requirements and decisions live in [REQUIREMENTS.md](REQUIREMENTS.md).
 
+## Checkpoint 5 — 2026-10-11 — Stock: receive, adjust, transfer, ledger
+
+**Built:** `/stock` for both roles. Owner: tiles with units per location, three dialogs (Receive into a location with unit cost and optional purchase-price update; Adjust to a counted quantity with a reason, the difference is recorded; Transfer between two locations as a paired out/in movement), and the full ledger with location and movement-type filters and unit costs. Salesperson: the ledger of their own shop only, read-only, no costs.
+
+**Ledger core** (`src/server/stock/ledger.ts`): `applyMovement` locks the StockLevel row (`SELECT … FOR UPDATE` inside the transaction), refuses to go below zero with a clear message, updates the cached level and appends the movement with `balanceAfter`. Sales will reuse it in checkpoint 6.
+
+**Files:** `src/server/stock/{ledger,queries,actions}.ts`, `src/components/stock/*`, `src/domain/stock.ts` (movement labels), `src/app/(app)/stock/`.
+
+**Not done on purpose:** no idempotency key on stock movements yet (the dialogs disable submit while saving); no item search box inside the dialogs (plain select, fine for the demo catalogue).
+
+**Verified:** typecheck, lint, 19 Playwright tests (new: receive 5, refused over-transfer, transfer 2, count both locations back; filter by type; salesperson sees only their shop ledger). Ledger reconciles with the cached levels after the test run.
+
+**QA:** Stock as owner: receive into a warehouse, transfer to a shop, adjust after a count, check the Items page quantities follow. Try transferring more than available. As sales.addis: Stock shows the shop ledger only.
+
+**Next:** checkpoint 6, sales: the shop view, record a sale, customers with deposit and balance, later payments.
+
 ## Checkpoint 4 — 2026-10-11 — Item column manager
 
 **Built:** Settings > Item columns (`/settings/columns`): every column of the item table in display order. The owner can rename any column in any language (e.g. Quantity → ብዛት), add custom columns (text, number, date, money, optionally required), change the type of a custom column, reorder with up/down, hide/show, and delete custom columns (the values are removed from every item with one jsonb update). Built-in columns keep their type and cannot be deleted; Part name and Item code cannot be hidden.
@@ -14,7 +30,7 @@ One entry per checkpoint: what was built, what changed, what to QA, what is next
 
 **QA:** Settings > Item columns: rename a few columns to Amharic/Tigrinya, add a column, hide the picture column, reorder; then open Items and the Add item form.
 
-**Next:** checkpoint 5, stock: receive, adjust, transfer warehouse → shop.
+**Next:** done, see checkpoint 5.
 
 ## Checkpoint 3 — 2026-10-11 — Items screen with pictures and custom columns
 

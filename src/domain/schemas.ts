@@ -146,3 +146,41 @@ export const updateColumnSchema = z.object({
 
 export const columnIdSchema = z.object({ id: idSchema });
 export const moveColumnSchema = z.object({ id: idSchema, direction: z.enum(["up", "down"]) });
+
+// ---------------------------------------------------------------------------
+// Stock movements
+// ---------------------------------------------------------------------------
+
+/** Quantity that may be zero (for counted stock). */
+export const countedQuantitySchema = z
+  .string()
+  .trim()
+  .regex(/^\d{1,9}(\.\d{1,2})?$/, { error: "Enter a quantity like 0, 12 or 2.5." });
+
+export const movementTypeSchema = z.enum(["RECEIVE", "ADJUST", "TRANSFER_OUT", "TRANSFER_IN", "SALE", "SALE_REVERSAL"]);
+
+export const receiveStockSchema = z.object({
+  locationId: idSchema,
+  itemId: idSchema,
+  quantity: quantitySchema,
+  unitCost: z.union([moneySchema, z.literal("")]).transform((v) => (v ? v : null)),
+  updatePurchasePrice: z.boolean().default(false),
+  note: optionalText,
+});
+
+export const adjustStockSchema = z.object({
+  locationId: idSchema,
+  itemId: idSchema,
+  countedQuantity: countedQuantitySchema,
+  reason: requiredText("Reason", 300),
+});
+
+export const transferStockSchema = z
+  .object({
+    fromLocationId: idSchema,
+    toLocationId: idSchema,
+    itemId: idSchema,
+    quantity: quantitySchema,
+    note: optionalText,
+  })
+  .refine((t) => t.fromLocationId !== t.toLocationId, { error: "Choose two different locations.", path: ["toLocationId"] });
