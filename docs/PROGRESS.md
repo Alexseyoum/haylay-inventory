@@ -2,6 +2,22 @@
 
 One entry per checkpoint: what was built, what changed, what to QA, what is next. Newest first. Keep entries short; this file exists so context survives session resets and automatic compaction. Requirements and decisions live in [REQUIREMENTS.md](REQUIREMENTS.md).
 
+## Checkpoint 3 — 2026-10-11 — Items screen with pictures and custom columns
+
+**Built:** `/items` for both roles, driven by the `ItemColumn` definitions (labels, order, visibility):
+- Owner: every item with quantity per location (total plus a per-location breakdown), purchase and selling price, picture thumbnail, custom columns; search across every column including Amharic values; show/hide inactive; add, edit, deactivate/reactivate, delete (with confirmation; items that were ever sold can only be deactivated).
+- Salesperson: active items with the quantity at their shop only; no purchase prices, no other locations, no editing.
+- Add/edit dialog: built-in fields use the owner's column labels, custom columns render by type (text, number, date, money), description, picture upload (JPEG/PNG/WebP/GIF up to 5 MB).
+- Pictures: resized to max 1200px plus a 240px thumbnail with sharp, stored as WebP under `uploads/items/` (git-ignored; `UPLOADS_DIR` overrides), served only to signed-in users by `/api/uploads/items/[file]`. Server action body limit raised to 6 MB in `next.config.ts`. `sharp` moved to dependencies.
+
+**Key files:** `src/domain/item-columns.ts` (column types, attribute validation built from the definitions), `src/lib/uploads.ts`, `src/server/items/{queries,actions}.ts`, `src/components/items/*`.
+
+**Verified:** typecheck, lint, 15 Playwright tests (new: add item with Amharic custom value, search it, upload a generated PNG and fetch it back, delete; unauthenticated picture request refused; salesperson view). Delete tests now wait for the success toast, because the confirm dialog hides the table and made the old row check pass early.
+
+**QA:** Items as owner: add an item, upload a real photo from your phone/laptop, edit it, search in Amharic, delete it. As sales.addis: see only Addis Ababa Shop quantities, no purchase price column.
+
+**Next:** checkpoint 4, the column manager (rename built-in labels, add/rename/reorder/retype/delete custom columns).
+
 ## Checkpoint 2 — 2026-10-11 — Locations screen
 
 **Built:** Settings > Locations (`/settings/locations`): table of warehouses and shops with city, address, stock on hand (items/units), assigned staff and status; add and edit dialog (name, type, city, address); deactivate/reactivate; delete when a location has no history.
@@ -14,7 +30,7 @@ One entry per checkpoint: what was built, what changed, what to QA, what is next
 
 **QA:** Settings > Locations as owner: add a shop, edit it, try to deactivate a shop with stock (should refuse with a message), delete the test shop.
 
-**Next:** checkpoint 3, the owner items table.
+**Next:** done, see checkpoint 3.
 
 ## Checkpoint 1 — 2026-10-11 — reshape to inventory and sales
 

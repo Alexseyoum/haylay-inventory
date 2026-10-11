@@ -26,6 +26,7 @@ test.describe("settings: locations", () => {
 
     await renamed.getByRole("button", { name: `Delete ${name} renamed` }).click();
     await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(page.getByText(`${name} renamed deleted.`)).toBeVisible();
     await expect(page.getByRole("row", { name: new RegExp(name) })).toHaveCount(0);
   });
 

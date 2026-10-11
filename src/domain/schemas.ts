@@ -103,3 +103,23 @@ export function fieldErrors(error: z.ZodError): FieldErrors {
 
 export const locationIdSchema = z.object({ id: idSchema });
 export const setLocationActiveSchema = z.object({ id: idSchema, active: z.boolean() });
+
+// ---------------------------------------------------------------------------
+// Items (custom attribute values are validated separately, see domain/item-columns.ts)
+// ---------------------------------------------------------------------------
+
+const priceOrZero = z.union([moneySchema, z.literal("")]).transform((v) => (v ? v : "0"));
+
+export const itemSchema = z.object({
+  partNumber: requiredText("Part number", 80),
+  partName: requiredText("Part name", 160),
+  itemCode: requiredText("Item code", 64),
+  description: optionalText,
+  purchasePrice: priceOrZero,
+  sellingPrice: priceOrZero,
+  attributes: z.record(z.string(), z.unknown()).default({}),
+});
+
+export const updateItemSchema = itemSchema.extend({ id: idSchema });
+export const itemIdSchema = z.object({ id: idSchema });
+export const setItemActiveSchema = z.object({ id: idSchema, active: z.boolean() });

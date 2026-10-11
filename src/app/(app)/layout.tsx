@@ -13,6 +13,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // Entries are added here as their screens are built (see docs/PROGRESS.md).
   const items: NavItem[] = [
     { key: "dashboard", label: "Dashboard", href: "/dashboard", group: "Overview" },
+    ...(canDo(a, "read", "Item") ? [{ key: "items", label: "Items", href: "/items", group: "Inventory" } as NavItem] : []),
     ...(canDo(a, "manage", "Settings") ? [{ key: "settings", label: "Settings", href: "/settings", group: "Admin" } as NavItem] : []),
   ];
 
