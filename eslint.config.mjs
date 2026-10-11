@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Dev-only CommonJS helpers (Playwright screenshots) are not part of the app.
+    "scripts/**",
   ]),
 ]);
 

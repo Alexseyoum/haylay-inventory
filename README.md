@@ -68,4 +68,4 @@ Public sign-up is disabled; the owner creates users under Settings.
 - `src/domain/` – validation schemas, status transitions
 - `src/server/<module>/` – queries and server actions per module
 - `src/app/(app)/` – authenticated screens; `src/app/(auth)/login` – login
-- `docs/` – conventions
+- `docs/` – conventions, requirements and decisions (`REQUIREMENTS.md`), checkpoint log (`PROGRESS.md`)
