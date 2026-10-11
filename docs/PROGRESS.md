@@ -14,11 +14,12 @@ One entry per checkpoint: what was built, what changed, what to QA, what is next
 
 **Build order:**
 1. Tag `platform-bootstrap`, strip agency modules, new schema and fresh init migration, roles OWNER/SALES, seed (4 locations, Ethiopic item names, 1 owner, 2 salespeople), neutral sign-in and brand.
-2. Owner items table (per-location quantities, images, custom columns), add/edit/delete, image upload.
-3. Column manager: rename built-ins, add/rename/reorder/retype/delete custom columns.
-4. Stock: receive, adjust, transfer warehouse → shop.
-5. Sales view: my shop's items, record a sale, customer accounts with deposit and balance, later payments.
-6. Owner dashboard, reports, expenses.
-7. Ethiopic font, polish, Playwright tests for the role split.
+2. Locations: owner adds, edits and deactivates warehouses and shops (name, type, city), assigns a salesperson to a shop.
+3. Owner items table (per-location quantities, images, custom columns), add/edit/delete, image upload.
+4. Column manager: rename built-ins, add/rename/reorder/retype/delete custom columns.
+5. Stock: receive, adjust, transfer warehouse → shop.
+6. Sales view: my shop's items, record a sale, customer accounts with deposit and balance, later payments.
+7. Owner dashboard, reports, expenses.
+8. Ethiopic font, polish, Playwright tests for the role split.
 
 **Next:** checkpoint 1.

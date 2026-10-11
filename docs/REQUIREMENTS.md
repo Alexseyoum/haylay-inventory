@@ -18,6 +18,7 @@ Living document. Facts from the client are marked **client**, decisions taken by
 - Item inventory table with: part number, part name, item code, quantity per location, purchase price, selling price, picture.
 - Add, edit and delete items; upload a picture per item.
 - Columns are his: he can **add** his own columns (text, number, date) and **rename** every column label, including built-in ones (e.g. "Quantity" → ብዛት), reorder them and delete custom ones. Labels and values accept Amharic and Tigrinya text.
+- Locations are his too: add new shops and warehouses, rename them, change their city, deactivate ones no longer used, and choose which shop a salesperson belongs to.
 - Stock control: receive stock into a warehouse, adjust, and transfer quantities from a warehouse to a shop. The shop's stock is what its salesperson may sell ("assign 20 of 50").
 - Sees every sale, every payment, every customer balance and the real stock in all four locations.
 - Reports: sales by day/shop/salesperson/item, payments by method, outstanding customer balances, gross margin (purchase vs selling price), simple cash book (payments in, expenses out).
@@ -34,7 +35,7 @@ Living document. Facts from the client are marked **client**, decisions taken by
 - **decision** Tag the bootstrap commit, then remove enquiries, projects/deliverables, HR and quotations from `main`. Reshape Client → Customer and Invoice + Payment → Sale + Payment instead of deleting them.
 - **decision** Roles: OWNER, SALES. One salesperson per shop for now; a SALES user belongs to one shop. Keep the model open for per-person quotas later.
 - **decision** Money in Birr (ETB) as Decimal(14,2), computed on the server only.
-- **decision** Multi-location from day one: Location (WAREHOUSE | SHOP, city), stock level per item per location, append-only stock ledger.
+- **decision** Multi-location from day one: Location (WAREHOUSE | SHOP, city), stock level per item per location, append-only stock ledger. Locations are owner-managed (add, rename, change city, deactivate); the seed starts with a warehouse and a shop in each of Addis Ababa and Mekele as an assumption.
 - **decision** Custom columns: one `ItemColumn` table holding built-in and custom columns (label, type, order, visibility); custom values live in a JSON `attributes` column on Item, validated server-side against the column definitions. No migrations needed when the owner adds a column.
 - **decision** Owner item editing: edit dialog first; inline editing of quantity and custom cells as a later enhancement.
 - **decision** "Accounting" for the demo means the Reports area plus a simple Expense record. No general ledger, no tax.
